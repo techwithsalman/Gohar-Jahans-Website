@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 140" width="500" height="140">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f5e2c8" />
+      <stop offset="50%" stop-color="#c5a880" />
+      <stop offset="100%" stop-color="#9e7f53" />
+    </linearGradient>
+  </defs>
+  <!-- Monogram Crest -->
+  <g transform="translate(10, 10)">
+    <circle cx="60" cy="60" r="54" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" opacity="0.8" />
+    <circle cx="60" cy="60" r="46" fill="none" stroke="url(#goldGrad)" stroke-width="1" stroke-dasharray="4,4" opacity="0.6" />
+    <!-- Stylized Monogram C & E -->
+    <path d="M 75 40 C 50 35, 36 50, 36 60 C 36 72, 50 85, 75 80" fill="none" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round" />
+    <path d="M 52 48 L 82 48 M 52 60 L 76 60 M 52 72 L 82 72" stroke="url(#goldGrad)" stroke-width="2.5" stroke-linecap="round" />
+    <!-- Crown ornament -->
+    <polygon points="60,20 66,32 54,32" fill="url(#goldGrad)" />
+    <circle cx="48" cy="24" r="2.5" fill="url(#goldGrad)" />
+    <circle cx="72" cy="24" r="2.5" fill="url(#goldGrad)" />
+  </g>
+  <!-- Brand Typography -->
+  <text x="145" y="60" font-family="'Cinzel', 'Cormorant Garamond', serif" font-size="34" font-weight="700" letter-spacing="4" fill="#ffffff">
+    THE CREATORS
+  </text>
+  <text x="147" y="85" font-family="'Montserrat', 'Poppins', sans-serif" font-size="14" font-weight="600" letter-spacing="10" fill="url(#goldGrad)">
+    EVENTS &amp; PR
+  </text>
+  <line x1="147" y1="96" x2="440" y2="96" stroke="url(#goldGrad)" stroke-width="1.2" opacity="0.5" />
+  <text x="147" y="112" font-family="'Montserrat', sans-serif" font-size="9.5" font-weight="400" letter-spacing="4.5" fill="#8e8e93">
+    LUXURY WEDDINGS &amp; CORPORATE PRODUCTION
+  </text>
+</svg>
