@@ -172,9 +172,13 @@
       if (frames || video) release();
       return;
     }
-    // Defer the 1.65 MB still until there is a reason to fetch it. A
-    // successful sequential decode can display frame 773 directly.
-    if (useVideo && index >= last * .66 && drawn < index - 12) prepareEnding();
+    // Reserve the exact closing still on the first sustained desktop scroll.
+    // It must be independent of the MP4 request queue on a stalled connection.
+    // Narrow screens normally get their smaller final GOP directly.
+    if (index >= 24 && (media === HERO_INDEX || useVideo) && !navigator.connection?.saveData) {
+      prepareEnding();
+    }
+    if (index >= last * .7 && index - drawn > 90) prepareEnding();
     if (index === last && drawn < last && !frames) prepareEnding();
     if (index !== previousIndex) direction = Math.sign(index - previousIndex);
     previousIndex = index;

@@ -63,7 +63,7 @@ class HeroRanges {
     // Reserve the closing keyframe group if a cold stream falls behind.
     // Subsequent sequential reads stop at this reserved range.
     const end = groups.length - 1;
-    if (direction > 0 && ahead && id >= end * .6 && !groups[id].complete &&
+    if (this.narrow && direction > 0 && ahead && id >= end * .6 && !groups[id].complete &&
         !groups[end].data && this.jobs.size < 2) this.load(end, end);
   }
 
@@ -95,6 +95,18 @@ class HeroRanges {
     }
   }
 
+  // A missed speculative read must never tear down a healthy decoder or
+  // throw away the reverse buffer. Re-plan only the missing visible span.
+  recover(job) {
+    this.cancel(job);
+    if (this.closed || this.groups[this.id].data) return;
+    if (this.id >= job.lo && this.id <= job.hi) {
+      if (this.retry === this.id) return this.unavailable();
+      this.retry = this.id;
+    }
+    this.fill();
+  }
+
   async load(lo, hi) {
     const { groups } = this;
     const job = { lo, hi, controller: new AbortController() };
@@ -106,10 +118,7 @@ class HeroRanges {
     const checkProgress = () => {
       const remaining = 8000 - (performance.now() - lastPacket);
       if (remaining > 0) job.timer = setTimeout(checkProgress, remaining);
-      else {
-        this.cancel(job);
-        if (!this.groups[this.id].data) this.unavailable();
-      }
+      else this.recover(job);
     };
     job.timer = setTimeout(checkProgress, 8000);
     const start = groups[lo].start;
@@ -171,12 +180,11 @@ class HeroRanges {
       if (offset !== end) throw new Error('Incomplete MP4 range');
       clearTimeout(job.timer);
       this.jobs.delete(job);
+      if (this.retry >= lo && this.retry <= hi) this.retry = undefined;
       this.fill();
     } catch {
       if (signal.aborted) return;
-      this.cancel(job);
-      if (lo <= this.id && hi >= this.id) this.unavailable();
-      else if (!groups[this.id].data) this.fill();
+      this.recover(job);
     }
   }
 
