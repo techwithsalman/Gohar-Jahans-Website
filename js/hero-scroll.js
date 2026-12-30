@@ -16,7 +16,8 @@
   const ending = new Image();
   ending.decoding = 'async';
   ending.fetchPriority = 'low';
-  ending.src = 'assets/scroll-frames/frame_' + String(last).padStart(4, '0') + '.webp';
+  const finalURL = 'assets/scroll-frames/frame_' + String(last).padStart(4, '0') + '.webp';
+  let media = HERO_INDEX;
 
   let top, distance, bottom;
   let raf = 0;
@@ -31,7 +32,20 @@
   let available = -1;
   let useVideo = !('VideoDecoder' in window) || !('EncodedVideoChunk' in window);
   let finalReady = false;
+  let finalFailed = false;
   let active = false;
+
+  function prepareEnding() {
+    if (ending.src) return;
+    ending.src = finalURL;
+    ending.decode().then(() => {
+      finalReady = true;
+      schedule();
+    }).catch(() => {
+      finalFailed = true;
+      schedule();
+    });
+  }
 
   function schedule() {
     if (!raf && active && !document.hidden) raf = requestAnimationFrame(render);
@@ -74,20 +88,25 @@
         active = false;
         track.classList.remove('is-scrubbing');
         copy.inert = false;
-        poster.src = ending.src;
+        poster.src = finalURL;
         canvas.hidden = true;
       };
-      video.src = HERO_INDEX.source;
+      video.src = media.source;
     }
     if (video.readyState < 1 || seeking !== -1 || index === available) return;
     seeking = index;
     // The video track starts after the audio track in this MP4.
-    video.currentTime = HERO_INDEX.start + (index + 0.5) / HERO_INDEX.fps;
+    video.currentTime = media.start + (index + 0.5) / media.fps;
   }
 
   function draw(index, image) {
     if (index === drawn || exitAnimation) return;
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    // The original posters are wider than the portrait video. Apply the
+    // identical center crop so switching to the final still never changes scale.
+    const width = image.displayWidth || image.videoWidth || image.naturalWidth;
+    if (canvas.width !== media.width) canvas.width = media.width;
+    ctx.drawImage(image, (width - canvas.width) / 2, 0, canvas.width, canvas.height,
+      0, 0, canvas.width, canvas.height);
     canvas.hidden = false;
     drawn = index;
   }
@@ -98,17 +117,15 @@
   }
 
   function show(index) {
-    if (index === last && finalReady) {
-      draw(last, ending);
-      return;
-    }
+    if (index === last && finalReady) return draw(last, ending);
+    if (index === last && !frames && !video && !finalFailed) return;
     if (index === 0 && poster.complete && poster.naturalWidth) {
       draw(0, poster);
     }
     if (!useVideo) {
       try {
-        if (!frames) frames = new HeroFrames(HERO_INDEX, frameReady, fallback);
-        if (requested !== index) frames.request(index, direction);
+        if (!frames) frames = new HeroFrames(media, frameReady, fallback);
+        if (requested !== index) frames.request(index, direction, Math.max(0, drawn));
         const match = frames.closest(drawn, index);
         if (match) draw(match.index, match.image);
         requested = index;
@@ -151,14 +168,19 @@
     raf = 0;
     const y = window.scrollY;
     const index = Math.round(last * Math.max(0, Math.min(1, (y - top) / distance)));
+    if (y >= bottom) {
+      if (frames || video) release();
+      return;
+    }
+    // Defer the 1.65 MB still until there is a reason to fetch it. A
+    // successful sequential decode can display frame 773 directly.
+    if (useVideo && index >= last * .66 && drawn < index - 12) prepareEnding();
+    if (index === last && drawn < last && !frames) prepareEnding();
     if (index !== previousIndex) direction = Math.sign(index - previousIndex);
     previousIndex = index;
     if (index < last) reveal(false);
-    show(index);
-    if (index === last && drawn === last) {
-      reveal(true);
-      if (y >= bottom && (frames || video)) release();
-    }
+    if (index !== drawn || (index !== last && index !== requested)) show(index);
+    if (index === last && drawn === last) reveal(true);
   }
 
   function measure() {
@@ -168,11 +190,21 @@
     bottom = top + height;
     const hold = Number(getComputedStyle(track).getPropertyValue('--hold'));
     distance = Math.max(1, height - track.firstElementChild.offsetHeight * (1 + hold));
+    const box = canvas.parentElement;
+    const next = box.clientWidth * HERO_PORTRAIT.height <= box.clientHeight * HERO_PORTRAIT.width
+      ? HERO_PORTRAIT : HERO_INDEX;
+    if (next !== media) {
+      release();
+      media = next;
+      // Keep the current pixels during orientation changes. Resize only on
+      // the next paint, as assigning canvas.width clears the drawing buffer.
+      if (!canvas.hidden) drawn = -1;
+    }
     schedule();
   }
 
   function onScroll() {
-    if (window.scrollY < bottom || drawn !== last || frames || video) schedule();
+    if (window.scrollY < bottom || frames || video) schedule();
   }
 
   function configure() {
@@ -184,16 +216,13 @@
     copy.classList.remove('is-visible');
     copy.inert = active;
     track.classList.toggle('is-scrubbing', active);
-    poster.src = active ? opening : ending.src;
+    const src = active ? opening : finalURL;
+    if (poster.getAttribute('src') !== src && poster.src !== src) poster.src = src;
     canvas.hidden = true;
     drawn = 0;
     if (active) measure();
   }
 
-  ending.decode().then(() => {
-    finalReady = true;
-    schedule();
-  }).catch(schedule);
   poster.addEventListener('load', schedule);
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', measure, { passive: true });

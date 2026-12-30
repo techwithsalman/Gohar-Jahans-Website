@@ -50,6 +50,7 @@
     let target = 0;
     let velocity = 0;
     let lastTime = 0;
+    let lastPaint = 0;
 
     function stop() {
       cancelAnimationFrame(frame);
@@ -59,13 +60,13 @@
 
     function glide(time) {
       // Yield immediately to scrollbars, focus changes, history and overlays.
-      if (locked() || Math.abs(window.scrollY - position) > 1) return stop();
+      if (locked() || Math.abs(window.scrollY - lastPaint) > 1) return stop();
       // Don't turn a delayed paint into one large catch-up step.
-      const dt = Math.min(50, Math.max(0, time - lastTime)) / 1000;
+      const dt = Math.min(34, Math.max(0, time - lastTime)) / 1000;
       lastTime = time;
       // Exact critically damped spring, in CSS pixels and seconds. A single
       // notch eases out over about 350 ms with no overshoot at any refresh rate.
-      const rate = 21;
+      const rate = 18;
       const offset = position - target;
       const step = (velocity + rate * offset) * dt;
       const decay = Math.exp(-rate * dt);
@@ -73,7 +74,10 @@
       velocity = (velocity - rate * step) * decay;
       const settled = Math.abs(target - position) < 0.45;
       if (settled) position = target;
-      window.scrollTo({ top: position, behavior: 'instant' });
+      if (Math.abs(position - lastPaint) >= .5 || settled) {
+        window.scrollTo({ top: position, behavior: 'instant' });
+        lastPaint = window.scrollY;
+      }
       if (settled) stop();
       else frame = requestAnimationFrame(glide);
     }
@@ -91,18 +95,18 @@
       const delta = event.deltaY * unit;
       const y = window.scrollY;
       // On a reversal discard the unspent distance in the old direction.
-      if (!frame || Math.abs(y - position) > 1 || (target - position) * delta < 0) {
+      if (!frame || Math.abs(y - lastPaint) > 1 || (target - position) * delta < 0) {
         stop();
-        position = target = y;
-        lastTime = performance.now();
+        position = target = lastPaint = y;
+        // Include a small initial step even if the first RAF timestamp
+        // precedes the wheel event. Subsequent steps follow elapsed time.
+        lastTime = performance.now() - 10;
       }
       const limit = root.scrollHeight - root.clientHeight;
       target = Math.max(0, Math.min(limit, target + delta));
       if (!frame && target === y) return;
       event.preventDefault();
       if (!frame) {
-        // Cancel any in-progress native anchor scroll at its current position.
-        window.scrollTo({ top: y, behavior: 'instant' });
         frame = requestAnimationFrame(glide);
       }
     }

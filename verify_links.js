@@ -23,7 +23,7 @@ htmlFiles.forEach(file => {
   imgMatches.forEach(m => {
     const src = m[1];
     if (src.startsWith('http') || src.startsWith('data:')) return;
-    const resolvedPath = path.resolve(fileDir, src);
+    const resolvedPath = path.resolve(fileDir, src.split(/[?#]/)[0]);
     if (!fs.existsSync(resolvedPath)) {
       console.error(`[BROKEN IMG] in ${relFile}: ${src} (resolved to ${resolvedPath})`);
       errorsFound++;
@@ -47,7 +47,7 @@ htmlFiles.forEach(file => {
   scriptMatches.forEach(m => {
     const src = m[1];
     if (src.startsWith('http') || src.startsWith('//')) return;
-    const resolvedPath = path.resolve(fileDir, src);
+    const resolvedPath = path.resolve(fileDir, src.split(/[?#]/)[0]);
     if (!fs.existsSync(resolvedPath)) {
       console.error(`[BROKEN SCRIPT] in ${relFile}: ${src} (resolved to ${resolvedPath})`);
       errorsFound++;
@@ -70,7 +70,8 @@ htmlFiles.forEach(file => {
 });
 
 if (errorsFound === 0) {
-  console.log('✅ ALL 14 HTML pages, images, stylesheets, scripts, and navigation links verified with ZERO errors!');
+  console.log(`Verified ${htmlFiles.length} pages and their local assets and navigation links.`);
 } else {
   console.error(`❌ Found ${errorsFound} issues.`);
+  process.exitCode = 1;
 }
