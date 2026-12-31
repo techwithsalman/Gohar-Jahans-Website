@@ -1,21 +1,37 @@
 # Gohar Jahan's Event Management
 
-This static site has 18 HTML pages. Publish the homepage, pages, css, js and assets directories together over HTTPS. Keep HTTP byte ranges enabled for both MP4s. The inquiry form is a front-end simulation and does not send messages.
+The static site contains 18 HTML pages. Serve `index.html`, `favicon.ico`, `pages/`, `css/`, `js/` and `assets/` together over HTTPS. Native MP4 seeking uses HTTP byte ranges. The inquiry form prepares a draft for the visitor to send in their email application.
 
-## Scrolling and media
+## Hero playback
 
-The hero uses all 774 video timestamps at 30 fps. Wide layouts use the original assets/202612290217.mp4. If the hero's visible center crop fits within 576 × 1080, it uses assets/hero-portrait.mp4 at the same pixel density. Rotation and resizing re-evaluate that choice. The source and 774 lossless WebP files are retained. Only the opening and closing WebPs serve as posters.
+The pinned hall follows document scroll position. The original timeline contains 774 pictures over 25.8 seconds at 30 fps. Its endpoints are numbered 0 and 773.
 
-The packet index in js/hero-index.js must match both videos. The browser reads ranges around the current position and decodes a bounded window with WebCodecs. Native video seeking handles unsupported decoders and missing range support. Reduced motion skips the pinned animation and wheel inertia. Touch, keyboard and anchor navigation stay native.
+- `js/main.js` owns desktop wheel momentum. Touch, keyboard and anchor navigation use browser scrolling. Reduced motion bypasses the scrub and wheel inertia.
+- `js/hero-scroll.js` coalesces scroll and decoder events into a single pending animation frame. The invitation is visible at the start, fades before the first moving picture and returns after the decorated hall is drawn. Catch-up paints are paced independently of document motion. Large intentional seeks target the requested scene directly.
+- `js/hero-frames.js` streams versioned, independently playable MP4 clips. The WebCodecs path reads ordinary cacheable responses and decodes indexed packets as they arrive. It estimates lookahead from recent motion and transfer rate, keeps useful responses through a reversal and allows at most two concurrent clip requests. It releases media buffers outside the hero and when the document is hidden.
+- Browsers without a usable WebCodecs decoder seek within native inline video elements. The original continuous MP4s remain a fallback. If a stationary seek remains unresolved, the controller can request the individual WebP for that position. It does not load the 774 WebPs as an animation.
+- Wide layouts use ten silent 1920 × 1080 H.264 clips, with a keyframe every 12 frames. Narrow layouts use five clips remuxed without re-encoding from the existing 576 × 1080 portrait rendition. Portrait is chosen only where CSS cover already hides the sides. Both sets retain the full sequence and BT.709 colour. The original Full HD file and source WebPs are retained in `assets/`.
+- The compressed clip budget is 36 MB on wide screens, 20 MB on devices reporting 4 GB or less and 11 MB for the portrait stream. Decoded-picture limits are 20 wide or 26 portrait, reduced to 15 on constrained devices. Wide WebCodecs playback uses OffscreenCanvas when available to release the decoder's output surfaces immediately. The independent bitmap window can occupy about 166 MB at Full HD. The portrait path prefers software decoding and retains about 24 MB of YUV pictures. These estimates exclude transient output, browser codec references and canvas buffers.
 
-## Rebuild and verify
+## Rebuild the delivery media
 
-Run these commands in the project root if replacing the source with a video of the same dimensions and timing. Regenerate the lossless posters from that source too.
+Run from the project root with FFmpeg (libx264), FFprobe and Node. Use a new clip version for changed media and update the two timeline calls in `tools/build-hero-index.js` before reindexing. The following PowerShell commands reproduce the current encodes in a clean output directory. Keep the source masters intact.
 
-```sh
-ffmpeg -i assets/202612290217.mp4 -an -vf crop=576:1080 -c:v libx264 -threads 3 -preset medium -crf 22 -g 24 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart assets/hero-portrait.mp4
+```powershell
+New-Item -ItemType Directory -Force -Path assets/hero
+$wide = Join-Path $env:TEMP 'gohar-wide-v2.mp4'
+ffmpeg -n -i assets/202612290217.mp4 -map 0:v:0 -an -c:v libx264 -threads 3 -preset fast -crf 22 -g 12 -keyint_min 12 -sc_threshold 0 -bf 2 -refs 2 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart $wide
+ffmpeg -n -i $wide -map 0:v:0 -an -c copy -f segment -segment_times 2,6,10,14,17,19,21,23,24.4 -reset_timestamps 1 -segment_format_options movflags=+faststart assets/hero/hall-v2-%02d.mp4
+ffmpeg -n -i assets/hero-portrait.mp4 -map 0:v:0 -an -c copy -f segment -segment_times 5,13,18,22 -reset_timestamps 1 -segment_format_options movflags=+faststart assets/hero/aisle-v1-%02d.mp4
 node tools/build-hero-index.js
+node tools/verify-hero.js
 node verify_links.js
 ```
 
-Serve through localhost or HTTPS. Confirm the browser receives 206 responses with Content-Range, test both scroll directions and verify the CTA appears only on the finished hall. When changing scripts, update their version strings in the affected HTML pages to invalidate cached copies.
+The packet offsets depend on the final MP4 bytes. Do not transcode or rewrite those files after indexing. Update the script versions in the homepage together. A change to the source film also requires matching WebP posters and a new portrait rendition.
+
+## Playback checks
+
+Use localhost or HTTPS. Check the opening and closing CTA, reversal during a fade, a rapid scrollbar seek, slow wheel gestures, touch scrolling, rotation, reduced motion and navigation away from the hero. Verify playback with WebCodecs disabled. Use cold and warm browser contexts with network throttling. Compare distinct canvas frame numbers over elapsed time, inter-paint gaps, repeated requests, transferred bytes and peak retained video pictures. The endpoint fade holds the still for roughly 210 ms. Count it separately from interruptions inside the transformation.
+
+A 22-second forward sweep needs roughly 12.7 Mbps for the wide clips or 3.5 Mbps for portrait on a cold cache, before overhead and other assets. A slower connection or a large seek into uncached material can still delay a frame. The page remains scrollable throughout.

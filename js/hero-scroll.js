@@ -23,6 +23,8 @@
   let top, distance, bottom;
   let raf = 0;
   let previousIndex = 0;
+  let lastPaint = 0;
+  let seekTo = -1;
   let exitAnimation = null;
   let requested = -1;
   let drawn = 0;
@@ -31,7 +33,8 @@
   let video;
   let seeking = -1;
   let available = -1;
-  let useVideo = !('VideoDecoder' in window) || !('EncodedVideoChunk' in window);
+  let nativeClips = !('VideoDecoder' in window) || !('EncodedVideoChunk' in window);
+  let useVideo = false;
   let finalReady = false;
   let finalFailed = false;
   let active = false;
@@ -40,7 +43,7 @@
   let rescue = null;
   let rescueReady = false;
 
-  // A stalled range read must not strand a stationary visitor. Keep the MP4
+  // A stalled clip must not strand a stationary visitor. Keep the MP4
   // stream intact and request at most one exact still after a settled seek.
   function watchSeek(index = -1) {
     if (index === waitingFor) return;
@@ -50,6 +53,10 @@
     rescue = null;
     rescueReady = false;
     if (index < 0) return;
+    if (index === last) {
+      waitTimer = setTimeout(prepareEnding, 280);
+      return;
+    }
     waitTimer = setTimeout(() => {
       const image = rescue = new Image();
       image.decoding = 'async';
@@ -61,7 +68,7 @@
       }).catch(() => {
         // A cancelled or unavailable still leaves the decoder in control.
       });
-    }, 2000);
+    }, 1700);
   }
 
   function prepareEnding() {
@@ -97,7 +104,8 @@
   // browsers that can't expose an H.264 decoder to JavaScript.
   function fallback() {
     release();
-    useVideo = true;
+    if (nativeClips) useVideo = true;
+    nativeClips = true;
     schedule();
   }
 
@@ -135,12 +143,13 @@
     if (index === drawn || exitAnimation) return;
     // The original posters are wider than the portrait video. Apply the
     // identical center crop so switching to the final still never changes scale.
-    const width = image.displayWidth || image.videoWidth || image.naturalWidth;
+    const width = image.displayWidth || image.videoWidth || image.naturalWidth || image.width;
     if (canvas.width !== media.width) canvas.width = media.width;
     ctx.drawImage(image, (width - canvas.width) / 2, 0, canvas.width, canvas.height,
       0, 0, canvas.width, canvas.height);
     canvas.hidden = false;
     drawn = index;
+    lastPaint = performance.now();
   }
 
   function frameReady(index) {
@@ -157,14 +166,18 @@
     }
     if (!useVideo) {
       try {
-        if (!frames) frames = new HeroFrames(media, frameReady, fallback);
-        if (requested !== index) frames.request(index, direction, Math.max(0, drawn));
+        if (!frames) frames = nativeClips
+          ? new HeroNativeFrames(media, schedule, fallback)
+          : new HeroFrames(media, frameReady, fallback);
+        if (requested !== index) frames.request(index, direction);
+        requested = index;
+        if (exitAnimation) return;
         const match = frames.closest(drawn, index);
         if (match) draw(match.index, match.image);
-        requested = index;
         return;
       } catch {
         fallback();
+        return;
       }
     }
     if (available !== -1 && (index > drawn
@@ -214,20 +227,31 @@
       if (drawn === last) reveal(true);
       return;
     }
-    // Reserve the exact closing still on the first sustained desktop scroll.
-    // It must be independent of the MP4 request queue on a stalled connection.
-    // Narrow screens normally get their smaller final GOP directly.
-    if (index >= 24 && (media === HERO_INDEX || useVideo) && !navigator.connection?.saveData) {
-      prepareEnding();
-    }
-    if (index >= last * .7 && index - drawn > 90) prepareEnding();
-    if (index === last && drawn < last && !frames) prepareEnding();
-    if (index !== previousIndex) direction = Math.sign(index - previousIndex);
+    // A scrollbar or anchor seek has a specific destination. A backlog
+    // during continuous input should instead resume from the painted frame.
+    const change = index - previousIndex;
+    if (Math.abs(change) > 70 || drawn < 0) seekTo = index;
+    if (change) direction = Math.sign(change);
     previousIndex = index;
+    if (index === last && drawn !== last &&
+        (last - drawn > 24 || !frames || performance.now() - lastPaint > 250)) prepareEnding();
     // Keep the still in place until the entire invitation has faded.
     if (index !== drawn || (index > 0 && index < last)) reveal(false);
-    if (index !== drawn || (index !== last && index !== requested)) show(index);
-    watchSeek(index !== drawn && index > 0 && index < last ? index : -1);
+    let next = index;
+    if (seekTo !== -1 && (Math.abs(drawn - index) < 10 || Math.abs(index - seekTo) > 40)) seekTo = -1;
+    if (seekTo === -1 && drawn >= 0 && !(index === waitingFor && rescueReady) &&
+        !(index === last && finalReady) && index !== 0) {
+      // The scroll position is never clamped. Only pace catch-up paints,
+      // including the few frames buffered while the invitation exits.
+      const gap = index - drawn;
+      const elapsed = Math.min(33, Math.max(12, performance.now() - lastPaint));
+      const step = Math.ceil(Math.min(230, 68 + Math.abs(gap) * 2) * elapsed / 1000);
+      next = drawn + Math.sign(gap) * Math.min(step, Math.abs(gap));
+    }
+    if (next !== drawn || (next !== last && next !== requested &&
+        (next !== 0 || !navigator.connection?.saveData))) show(next);
+    if (drawn === next && next !== index) schedule();
+    watchSeek(index !== drawn && index > 0 ? index : -1);
     if (index === drawn && (index === 0 || index === last)) reveal(true);
   }
 
@@ -259,6 +283,9 @@
     cancelAnimationFrame(raf);
     raf = 0;
     release();
+    seekTo = -1;
+    previousIndex = 0;
+    direction = 1;
     active = !!ctx && !motion.matches;
     exitAnimation = null;
     const openingVisible = active && window.scrollY === 0;

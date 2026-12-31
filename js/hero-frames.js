@@ -1,197 +1,165 @@
-// Keep MP4 bytes compressed until the playhead needs them. A request spans
-// several keyframes, so crossing one isn't a reason to restart the transfer.
-class HeroRanges {
+// Cache complete, versioned MP4 clips over ordinary HTTP 200 responses. A
+// reversal may change the order of future reads, never invalidate downloaded
+// packets. Each clip starts on a keyframe and works in a native video too.
+class HeroClips {
   constructor(index, progress, unavailable) {
     this.index = index;
     this.progress = progress;
     this.unavailable = unavailable;
     this.groups = index.groups.map(packets => {
-      const [offset, size] = packets[packets.length - 1];
-      return { start: packets[0][0], end: offset + size, first: packets[0][2], packets };
+      const [offset, size] = packets.at(-1);
+      return { start: packets[0][0], end: offset + size, first: packets[0][2], packets, received: 0 };
     });
-    this.jobs = new Set();
-    this.bytes = 0;
+    this.parts = index.parts.map((part, id) => {
+      const next = index.parts[id + 1];
+      const groups = this.groups.slice(part.group, next?.group);
+      for (const g of groups) g.part = id;
+      return { ...part, groups, id, failures: 0, last: (next?.first ?? index.count) - 1, size: groups.at(-1).end };
+    });
+    this.groupOf = new Uint16Array(index.count);
+    this.groups.forEach((g, i) => this.groupOf.fill(i, g.first, g.first + g.packets.length));
+
     this.narrow = index.width < 1000;
-    this.budget = this.narrow ? 12e6 : navigator.deviceMemory <= 4 ? 20e6 : 44e6;
     this.saveData = navigator.connection?.saveData;
+    this.budget = this.narrow ? 11e6 : navigator.deviceMemory <= 4 ? 20e6 : 36e6;
+    this.speed = 0;
+    this.rate = (navigator.connection?.downlink || (this.narrow ? 5 : 15)) * 125000;
+    this.bytes = 0;
+    this.jobs = new Set();
   }
 
-  plan(id, direction, moving) {
-    const jump = Math.abs(id - this.id) > 3;
-    const reversal = direction !== this.direction;
-    this.id = id;
-    this.direction = direction;
-    this.moving = moving;
-    // Only interrupt obsolete runs on a real seek. Keep contiguous reads
-    // alive when the network falls behind the scroll position.
-    for (const job of this.jobs) {
-      const gap = Math.max(job.lo - id, id - job.hi, 0);
-      const behind = direction > 0 ? job.hi < id : job.lo > id;
-      if (gap > 1 && (jump || reversal && behind || behind && gap > 6)) {
-        this.cancel(job);
-      }
+  plan(target, direction) {
+    const now = performance.now();
+    const delta = Math.abs(target - this.target);
+    if (delta && delta < 40) {
+      const speed = delta * 1000 / Math.max(10, now - this.time);
+      this.speed = .8 * this.speed + .2 * Math.min(120, speed);
     }
-    this.fill();
+    this.time = now;
+    this.target = target;
+    const part = this.groups[this.groupOf[target]].part;
+    const change = this.part !== part || direction !== this.direction;
+    this.part = part;
+    this.direction = direction;
+    if (change || now - this.lastPlan > 160) this.fill();
   }
 
   fill() {
     if (this.closed) return;
-    const { groups, id, direction } = this;
-    // A sustained gesture can bank spare throughput during the sparse
-    // opening scenes for the more detailed, much larger closing scenes.
-    const active = performance.now() - this.lastMotion < 400;
-    const ahead = this.saveData || !this.moving ? 0 : direction < 0 ? 3 :
-      !active ? 2 : this.budget < 30e6 && !this.narrow ? 4 : 15;
-    // Sequential reads keep bandwidth on the earliest useful packet. Some
-    // browser caches serialize concurrent Range reads of the same URL.
-    const size = this.narrow ? 1.5e6 : 6e6;
-    for (let step = 0; step <= ahead && !this.jobs.size; step++) {
-      const at = id + step * direction;
-      const group = groups[at];
-      if (!group || group.data) continue;
-      if (step && Math.abs(group.start - groups[id].start) > this.budget / 2) break;
-      let lo = at, hi = at;
-      const limit = this.saveData ? 0 : this.moving ? size : size / 2;
-      while (groups[hi].end - groups[lo].start < limit) {
-        const next = direction > 0 ? hi + 1 : lo - 1;
-        if (!groups[next] || groups[next].data) break;
-        lo = Math.min(next, lo);
-        hi = Math.max(next, hi);
+    this.lastPlan = performance.now();
+    const current = this.parts[this.part];
+    if (!current.data) {
+      if (this.jobs.size >= 2) return;
+      this.load(current);
+    }
+    if (this.saveData || this.jobs.size >= 2 || !this.target ||
+        this.lastPlan - this.time > 600) return;
+
+    // Compare the runway to measured throughput. Use spare early bandwidth
+    // for the much denser closing scene. Keep the first paint request ahead
+    // of speculative traffic on slow connections.
+    if (!current.complete && current.received < Math.min(350000, current.size / 2)) return;
+    const speed = Math.max(30, this.speed);
+    for (let i = this.part + this.direction; this.parts[i]; i += this.direction) {
+      const next = this.parts[i];
+      if (next.data) continue;
+      if (next.failures) break;
+      const distance = this.direction > 0 ? next.first - this.target : this.target - next.last;
+      const seconds = next.size / Math.max(this.rate, 80000);
+      const horizon = Math.min(14, Math.max(5, 2 + 2 * seconds));
+      if (distance <= speed * horizon && (!this.jobs.size || distance / speed < seconds + .65)) {
+        this.load(next);
       }
-      this.load(lo, hi);
-    }
-    // Reserve the closing keyframe group if a cold stream falls behind.
-    // Subsequent sequential reads stop at this reserved range.
-    const end = groups.length - 1;
-    if (this.narrow && direction > 0 && ahead && id >= end * .6 && !groups[id].complete &&
-        !groups[end].data && this.jobs.size < 2) this.load(end, end);
-  }
-
-  evict(extra) {
-    if (this.bytes + extra <= this.budget) return;
-    // Evict distant completed groups, never an in-flight buffer or the playhead.
-    const candidates = this.groups.filter((g, i) => g.complete && i !== this.id);
-    const center = this.groups[this.id].first;
-    candidates.sort((a, b) => Math.abs(b.first - center) - Math.abs(a.first - center));
-    for (const g of candidates) {
-      this.drop(g);
-      if (this.bytes + extra <= this.budget) break;
+      break;
     }
   }
 
-  drop(g) {
-    if (g.data) this.bytes -= g.data.length;
-    g.data = null;
-    g.received = 0;
-    g.complete = false;
-  }
-
-  cancel(job) {
-    this.jobs.delete(job);
-    clearTimeout(job.timer);
-    job.controller.abort();
-    for (let i = job.lo; i <= job.hi; i++) {
-      if (!this.groups[i].complete) this.drop(this.groups[i]);
-    }
-  }
-
-  // A missed speculative read must never tear down a healthy decoder or
-  // throw away the reverse buffer. Re-plan only the missing visible span.
-  recover(job) {
-    this.cancel(job);
-    if (this.closed || this.groups[this.id].data) return;
-    if (this.id >= job.lo && this.id <= job.hi) {
-      if (this.retry === this.id) return this.unavailable();
-      this.retry = this.id;
-    }
-    this.fill();
-  }
-
-  async load(lo, hi) {
-    const { groups } = this;
-    const job = { lo, hi, controller: new AbortController() };
-    const { signal } = job.controller;
-    this.jobs.add(job);
-    let lastPacket = performance.now();
-    // A connection can remain open without delivering a single byte. Only
-    // abandon it after sustained inactivity, never just because a file is big.
-    const checkProgress = () => {
-      const remaining = 8000 - (performance.now() - lastPacket);
-      if (remaining > 0) job.timer = setTimeout(checkProgress, remaining);
-      else this.recover(job);
-    };
-    job.timer = setTimeout(checkProgress, 8000);
-    const start = groups[lo].start;
-    const end = groups[hi].end;
-    this.evict(end - start);
-    for (let i = lo; i <= hi; i++) {
-      const g = groups[i];
-      g.data = new Uint8Array(g.end - g.start);
+  drop(part) {
+    if (!part.data) return;
+    this.bytes -= part.size;
+    part.data = null;
+    part.complete = false;
+    part.received = 0;
+    for (const g of part.groups) {
+      g.data = null;
       g.received = 0;
-      this.bytes += g.data.length;
     }
+  }
 
-    let offset = start, id = lo;
+  async load(part) {
+    while (this.bytes + part.size > this.budget) {
+      const distant = this.parts.filter(p => p.complete && p.id !== this.part && !this.jobs.has(p))
+        .sort((a, b) => Math.abs(b.id - this.part) - Math.abs(a.id - this.part))[0];
+      if (!distant || (part.id !== this.part &&
+          Math.abs(distant.id - this.part) < Math.abs(part.id - this.part))) return;
+      this.drop(distant);
+    }
+    this.jobs.add(part);
+    part.data = new Uint8Array(part.size);
+    this.bytes += part.size;
+    part.received = 0;
+    for (const g of part.groups) g.data = part.data.subarray(g.start, g.end);
+    const controller = part.controller = new AbortController();
+    const started = performance.now();
+    let last = started;
+    const watchdog = () => {
+      const left = 12000 - (performance.now() - last);
+      if (left > 0) part.timer = setTimeout(watchdog, left);
+      else controller.abort();
+    };
+    part.timer = setTimeout(watchdog, 12000);
     try {
-      // Resume a truncated response once, without fetching the prefix again.
-      for (let attempt = 0; attempt < 2 && offset < end; attempt++) {
-        try {
-          const response = await fetch(this.index.source, {
-            headers: { Range: 'bytes=' + offset + '-' + (end - 1) },
-            priority: lo <= this.id && hi >= this.id ? 'high' : 'low',
-            signal
-          });
-          if (signal.aborted) return;
-          if (response.status !== 206 || !response.headers.get('Content-Range')?.startsWith(
-            'bytes ' + offset + '-' + (end - 1) + '/')) {
-            this.cancel(job);
-            this.unavailable();
-            return;
+      const response = await fetch(part.source, {
+        signal: controller.signal, cache: 'force-cache',
+        priority: part.id === this.part ? 'high' : 'low'
+      });
+      if (!response.ok || !response.body) throw new Error('MP4 unavailable');
+      const reader = response.body.getReader();
+      while (!this.closed) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (this.closed) return;
+        last = performance.now();
+        // Only copy the indexed video bytes, ignoring container padding.
+        const end = Math.min(part.size, part.received + value.byteLength);
+        if (end > part.received) {
+          part.data.set(value.subarray(0, end - part.received), part.received);
+          part.received = end;
+          for (const g of part.groups) {
+            if (g.start >= end) break;
+            g.received = Math.min(g.end, end) - g.start;
           }
-          const reader = response.body.getReader();
-          while (offset < end) {
-            const { done, value } = await reader.read();
-            if (signal.aborted) return;
-            if (done) break;
-            lastPacket = performance.now();
-            const next = offset + value.length;
-            const firstId = id;
-            // The original file interleaves small audio packets between GOPs.
-            while (id <= hi && groups[id].start < next) {
-              const g = groups[id];
-              const from = Math.max(offset, g.start);
-              const to = Math.min(next, g.end);
-              g.data.set(value.subarray(from - offset, to - offset), from - g.start);
-              g.received = to - g.start;
-              if (to < g.end) break;
-              g.complete = true;
-              id++;
-            }
-            offset = next;
-            if ((firstId <= this.id + 1 && id >= this.id - 1) || !groups[this.id].complete) {
-              this.progress();
-            }
-          }
-        } catch (error) {
-          if (signal.aborted) return;
-          if (attempt) throw error;
+          if (part.id === this.part || Math.abs(part.id - this.part) === 1) this.progress();
         }
       }
-      if (offset !== end) throw new Error('Incomplete MP4 range');
-      clearTimeout(job.timer);
-      this.jobs.delete(job);
-      if (this.retry >= lo && this.retry <= hi) this.retry = undefined;
-      this.fill();
+      if (this.closed) return;
+      if (part.received !== part.size) throw new Error('Truncated video clip');
+      part.complete = true;
+      const measured = part.size * 1000 / Math.max(1, last - started);
+      this.rate = Math.min(10e6, measured * .7 + this.rate * .3);
     } catch {
-      if (signal.aborted) return;
-      this.recover(job);
+      if (this.closed) return;
+      this.drop(part);
+      // A failed prediction must not tear down healthy buffered playback.
+      if (++part.failures >= 2 && part.id === this.part) {
+        this.unavailable();
+        return;
+      }
+    } finally {
+      clearTimeout(part.timer);
+      this.jobs.delete(part);
     }
+    this.fill();
+    this.progress();
   }
 
   dispose() {
     this.closed = true;
-    for (const job of this.jobs) this.cancel(job);
-    for (const g of this.groups) this.drop(g);
+    for (const part of this.jobs) {
+      clearTimeout(part.timer);
+      part.controller.abort();
+    }
+    for (const part of this.parts) this.drop(part);
   }
 }
 
@@ -202,40 +170,31 @@ class HeroFrames {
     this.ready = ready;
     this.unavailable = unavailable;
     this.frames = new Map();
-    // VideoFrames pin hardware surfaces until close(). Leave headroom for
-    // reference frames, including on decoders with small output pools.
-    this.capacity = index.width < 1000 || navigator.deviceMemory <= 4 ? 8 : 12;
+    const accelerate = index.width >= 1000 && typeof OffscreenCanvas !== 'undefined';
+    this.capacity = index.width < 1000 ? (navigator.deviceMemory <= 2 ? 15 : 26)
+      : navigator.deviceMemory <= 4 ? 15 : 20;
+    this.accelerate = accelerate;
     this.config = {
       codec: index.codec, codedWidth: index.width, codedHeight: index.height,
       description: Uint8Array.from(index.description.match(/../g), hex => parseInt(hex, 16)),
-      optimizeForLatency: true
+      optimizeForLatency: accelerate,
+      hardwareAcceleration: accelerate ? 'no-preference' : 'prefer-software'
     };
-    this.ranges = new HeroRanges(index, () => this.pump(), unavailable);
-    this.groups = this.ranges.groups;
-    this.groupOf = new Uint16Array(index.count);
-    this.groups.forEach((g, id) => this.groupOf.fill(id, g.first, g.first + g.packets.length));
+    this.clips = new HeroClips(index, () => this.pump(), unavailable);
+    this.groups = this.clips.groups;
+    this.groupOf = this.clips.groupOf;
   }
 
-  request(target, direction, drawn) {
+  request(target, direction) {
     if (Math.abs(target - this.target) > this.capacity) {
-      for (const [i, frame] of this.frames) {
+      for (const i of this.frames.keys()) {
         if (Math.abs(i - target) <= this.capacity) continue;
-        frame.close();
-        this.frames.delete(i);
+        this.discard(i);
       }
     }
     this.target = target;
     this.direction = direction;
-    this.drawn = drawn;
-    const id = this.groupOf[target];
-    const moving = target > 0 && target < this.index.count - 1;
-    if (moving) this.ranges.lastMotion = performance.now();
-    if (this.id !== id || this.previousDirection !== direction || this.moving !== moving) {
-      this.id = id;
-      this.previousDirection = direction;
-      this.moving = moving;
-      this.ranges.plan(id, direction, moving);
-    }
+    this.clips.plan(target, direction);
     this.pump();
   }
 
@@ -252,33 +211,23 @@ class HeroFrames {
     const { target, direction, groupOf, frames, groups } = this;
     // Warm the next window, including the previous keyframe on reverse.
     let wanted = target;
-    // In reverse, consume most of the retained run before replaying the
-    // keyframe. Chasing a single newly exposed frame each tick wastes CPU.
-    const lead = direction < 0 ? 2 : Math.floor(this.capacity * .6);
+    // Start the preceding group while there are still cached frames to show.
+    const lead = direction < 0 ? Math.max(4, this.capacity - 12) : 6;
     while (frames.has(wanted) && Math.abs(wanted - target) < lead) {
       wanted += direction;
     }
     if (frames.has(wanted) || wanted < 0 || wanted >= groupOf.length) return;
-    let id = groupOf[wanted];
-    const readable = i => groups[i].received >= groups[i].packets[0][1];
-    if (!readable(id)) {
-      // On a cold connection keep displaying arriving packets between the
-      // last painted frame and the target instead of waiting for a new GOP.
-      const step = Math.sign(this.drawn - wanted);
-      while (id !== groupOf[this.drawn] && !readable(id)) id += step;
-      if (!readable(id)) return;
-      wanted = step < 0 ? groups[id].first + groups[id].packets.length - 1 : groups[id].first;
-      if (frames.has(wanted) || (id === this.part && wanted <= this.output)) return;
-    }
+    const id = groupOf[wanted];
     const g = groups[id];
+    if (g.received < g.packets[0][1]) return;
     if (this.part !== id || (wanted <= this.output && !frames.has(wanted))) {
       this.start(id);
     }
-    // A B-frame can depend on a future reference. Limit both submitted
-    // packets and unreturned output, including when the decoder is hardware-backed.
-    const limit = Math.min(g.packets.length, wanted - g.first + 5 + (direction > 0 ? 3 : 0));
-    while (this.cursor < limit && this.decoder.decodeQueueSize < 6 &&
-           this.cursor + g.first - this.output <= 12) {
+    // Reverse needs the end of the preceding group first. Forward needs
+    // enough future references for B-frames. Bound both input and output.
+    const limit = direction < 0 ? g.packets.length : Math.min(g.packets.length, wanted - g.first + 9);
+    while (this.cursor < limit && this.decoder.decodeQueueSize < 10 &&
+           this.cursor + g.first - this.output <= 16) {
       const [offset, size, index] = g.packets[this.cursor];
       const relative = offset - g.start;
       if (relative + size > g.received) break;
@@ -299,21 +248,22 @@ class HeroFrames {
   }
 
   start(id) {
-    this.decoder?.close();
     this.part = id;
     this.cursor = 0;
+    // We can submit a fresh keyframe on the same codec after a complete
+    // group. Reconfigure only when a seek leaves output in flight.
+    const drained = this.flushing && this.output === this.groupEnd;
     this.output = this.groups[id].first - 1;
+    this.groupEnd = this.output + this.groups[id].packets.length;
     this.flushing = false;
+    if (drained) return;
+    this.decoder?.close();
     const decoder = this.decoder = new VideoDecoder({
       output: frame => {
         if (decoder !== this.decoder) return frame.close();
         const index = Math.round(frame.timestamp * this.index.fps / 1e6);
         this.output = index;
-        this.frames.get(index)?.close();
-        this.frames.set(index, frame);
-        this.trim();
-        if (this.frames.has(index)) this.ready(index);
-        this.pump();
+        this.retain(frame, index);
       },
       error: () => { if (decoder === this.decoder) this.unavailable(); }
     });
@@ -321,19 +271,50 @@ class HeroFrames {
     decoder.ondequeue = () => { if (decoder === this.decoder) this.pump(); };
   }
 
+  retain(frame, index) {
+    this.discard(index);
+    // Holding a whole reverse window can exhaust a hardware decoder's
+    // surface pool. Take an independent snapshot without a CPU readback.
+    if (this.accelerate) {
+      try {
+        if (!this.surface) {
+          this.surface = new OffscreenCanvas(this.index.width, this.index.height);
+          this.context = this.surface.getContext('2d', { alpha: false });
+        }
+        this.context.drawImage(frame, 0, 0);
+        const picture = this.surface.transferToImageBitmap();
+        frame.close();
+        frame = picture;
+      } catch {
+        frame.close();
+        return this.unavailable();
+      }
+    }
+    this.frames.set(index, frame);
+    this.trim();
+    if (this.frames.has(index)) this.ready(index);
+    this.pump();
+  }
+
+  discard(index) {
+    this.frames.get(index)?.close();
+    this.frames.delete(index);
+  }
+
   trim() {
     if (this.frames.size <= this.capacity) return;
     let discard, worst = -1;
     for (const index of this.frames.keys()) {
       const delta = (index - this.target) * this.direction;
-      const cost = delta < 0 ? -delta * 4 : delta;
+      // Reverse requires replay from the keyframe. Retain a contiguous
+      // window before the target, discarding surplus B-frame output first.
+      const cost = delta < 0 ? this.capacity + 1 - delta : delta;
       if (cost > worst) {
         discard = index;
         worst = cost;
       }
     }
-    this.frames.get(discard).close();
-    this.frames.delete(discard);
+    this.discard(discard);
   }
 
   closest(from, to) {
@@ -348,8 +329,94 @@ class HeroFrames {
     this.closed = true;
     if (this.decoder && this.decoder.state !== 'closed') this.decoder.close();
     this.decoder = null;
-    this.ranges.dispose();
+    this.clips.dispose();
     for (const frame of this.frames.values()) frame.close();
     this.frames.clear();
+    this.surface = this.context = null;
+  }
+}
+
+// Seek directly inside independently playable clips. Safari can use native
+// range reads and hardware decoding without waiting for a Blob to complete.
+class HeroNativeFrames {
+  constructor(index, ready, unavailable) {
+    this.index = index;
+    this.ready = ready;
+    this.unavailable = unavailable;
+    this.videos = new Map();
+  }
+
+  prepare(part) {
+    if (this.videos.has(part)) return this.videos.get(part);
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.onloadedmetadata = () => this.pump();
+    video.onloadeddata = () => this.ready();
+    video.onerror = () => {
+      if (this.part === part) this.unavailable();
+      else this.remove(part);
+    };
+    video.onseeked = () => {
+      if (video !== this.video || video.seeking || this.seeking == null) return;
+      this.available = this.seeking;
+      this.seeking = null;
+      this.ready();
+    };
+    this.videos.set(part, video);
+    video.src = part.source;
+    return video;
+  }
+
+  request(target, direction) {
+    this.target = target;
+    const parts = this.index.parts;
+    const id = parts.findIndex((_, i) => target < (parts[i + 1]?.first ?? this.index.count));
+    const part = parts[id];
+    if (part !== this.part) {
+      this.part = part;
+      this.seeking = this.available = null;
+      this.video = this.prepare(part);
+    }
+    const ahead = parts[id + direction];
+    const distance = direction > 0 ? ahead?.first - target : target - part.first;
+    if (ahead && distance < 65 && target && !navigator.connection?.saveData) this.prepare(ahead);
+    for (const other of this.videos.keys()) {
+      if (other !== part && other !== ahead) this.remove(other);
+    }
+    this.pump();
+  }
+
+  pump() {
+    const video = this.video;
+    if (!video?.readyState || this.seeking != null || this.available != null) return;
+    this.seeking = this.target;
+    video.currentTime = this.part.start + (this.target - this.part.first + .5) / this.index.fps;
+  }
+
+  closest(from, to) {
+    const index = this.available;
+    if (index == null || this.video.readyState < 2) return null;
+    this.available = null;
+    // drawImage needs the completed seek until the current paint finishes.
+    if (index !== this.target) queueMicrotask(() => this.pump());
+    if (to > from ? index > from && index <= to : index < from && index >= to) {
+      return { index, image: this.video };
+    }
+    return null;
+  }
+
+  remove(part) {
+    const video = this.videos.get(part);
+    this.videos.delete(part);
+    video.onloadedmetadata = video.onloadeddata = video.onseeked = video.onerror = null;
+    video.removeAttribute('src');
+    video.load();
+  }
+
+  dispose() {
+    this.video = null;
+    for (const part of this.videos.keys()) this.remove(part);
   }
 }

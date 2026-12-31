@@ -1,5 +1,5 @@
-// Run with Node and FFprobe from the project root when the source video changes.
-// Keep the MP4 intact. Index only video packets, in decode order, for HTTP ranges.
+// Rebuild from the project root with Node and FFprobe. Each cacheable clip
+// starts at a keyframe. Packet positions are local to its own MP4 container.
 const { execFileSync } = require('node:child_process');
 const { writeFileSync } = require('node:fs');
 const assert = require('node:assert/strict');
@@ -11,11 +11,11 @@ function build(source) {
     ], { encoding: 'utf8' }));
   }
 
-  const { streams: [video] } = probe('-count_frames', '-show_data', '-show_entries',
-    'stream=codec_tag_string,width,height,start_time,avg_frame_rate,nb_read_frames,extradata,extradata_size');
+  const { streams: [video] } = probe('-show_data', '-show_entries',
+    'stream=codec_tag_string,width,height,start_time,avg_frame_rate,nb_frames,extradata,extradata_size');
   const { packets } = probe('-show_entries', 'packet=pts,pos,size,flags');
   assert.equal(video.codec_tag_string, 'avc1');
-  assert.equal(packets.length, Number(video.nb_read_frames));
+  assert.equal(packets.length, Number(video.nb_frames));
   const [rate, scale] = video.avg_frame_rate.split('/').map(Number);
   const description = video.extradata.trim().split('\n')
     .map(line => line.slice(10, 49).replace(/ /g, '')).join('');
@@ -43,8 +43,27 @@ function build(source) {
   return index;
 }
 
-const wide = build('assets/202612290217.mp4');
-const narrow = build('assets/hero-portrait.mp4');
+function timeline(name, length, fallback) {
+  const parts = [], groups = [];
+  let count = 0, format;
+  for (let n = 0; n < length; n++) {
+    const source = 'assets/hero/' + name + '-' + String(n).padStart(2, '0') + '.mp4';
+    const clip = build(source);
+    const { width, height, fps, codec, description } = clip;
+    const config = { width, height, fps, codec, description };
+    if (format) assert.deepEqual(config, format);
+    format = config;
+    parts.push({ source, first: count, start: clip.start, group: groups.length });
+    for (const packets of clip.groups) {
+      groups.push(packets.map(([offset, size, i]) => [offset, size, count + i]));
+    }
+    count += clip.count;
+  }
+  return { ...format, count, parts, groups, source: fallback, start: build(fallback).start };
+}
+
+const wide = timeline('hall-v2', 10, 'assets/202612290217.mp4');
+const narrow = timeline('aisle-v1', 5, 'assets/hero-portrait.mp4');
 for (const key of ['height', 'fps', 'count']) assert.equal(narrow[key], wide[key]);
 assert.equal(wide.count, 774);
 writeFileSync('js/hero-index.js', 'const HERO_INDEX = ' + JSON.stringify(wide) +
