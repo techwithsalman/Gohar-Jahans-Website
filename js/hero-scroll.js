@@ -16,7 +16,8 @@
   const ending = new Image();
   ending.decoding = 'async';
   ending.fetchPriority = 'low';
-  const finalURL = 'assets/scroll-frames/frame_' + String(last).padStart(4, '0') + '.webp';
+  const stillURL = index => 'assets/scroll-frames/frame_' + String(index).padStart(4, '0') + '.webp';
+  const finalURL = stillURL(last);
   let media = HERO_INDEX;
 
   let top, distance, bottom;
@@ -34,6 +35,34 @@
   let finalReady = false;
   let finalFailed = false;
   let active = false;
+  let waitingFor = -1;
+  let waitTimer;
+  let rescue = null;
+  let rescueReady = false;
+
+  // A stalled range read must not strand a stationary visitor. Keep the MP4
+  // stream intact and request at most one exact still after a settled seek.
+  function watchSeek(index = -1) {
+    if (index === waitingFor) return;
+    waitingFor = index;
+    clearTimeout(waitTimer);
+    rescue?.removeAttribute('src');
+    rescue = null;
+    rescueReady = false;
+    if (index < 0) return;
+    waitTimer = setTimeout(() => {
+      const image = rescue = new Image();
+      image.decoding = 'async';
+      image.src = stillURL(index);
+      image.decode().then(() => {
+        if (rescue !== image) return;
+        rescueReady = true;
+        schedule();
+      }).catch(() => {
+        // A cancelled or unavailable still leaves the decoder in control.
+      });
+    }, 2000);
+  }
 
   function prepareEnding() {
     if (ending.src) return;
@@ -52,6 +81,7 @@
   }
 
   function release() {
+    watchSeek();
     frames?.dispose();
     frames = null;
     if (video) {
@@ -119,6 +149,7 @@
   }
 
   function show(index) {
+    if (index === waitingFor && rescueReady) return draw(index, rescue);
     if (index === last && finalReady) return draw(last, ending);
     if (index === last && !frames && !video && !finalFailed) return;
     if (index === 0 && poster.complete && poster.naturalWidth) {
@@ -196,6 +227,7 @@
     // Keep the still in place until the entire invitation has faded.
     if (index !== drawn || (index > 0 && index < last)) reveal(false);
     if (index !== drawn || (index !== last && index !== requested)) show(index);
+    watchSeek(index !== drawn && index > 0 && index < last ? index : -1);
     if (index === drawn && (index === 0 || index === last)) reveal(true);
   }
 
