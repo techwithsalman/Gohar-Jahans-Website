@@ -48,3 +48,44 @@ for (const file of ['hero-index', 'hero-frames', 'hero-scroll']) {
   assert(home.includes('src="js/' + file + '.js?v='));
 }
 console.log('Verified both timelines and all 774 source frames.');
+
+// Simulate a connection dropping partway through a packet. Both a server
+// honoring Range and one returning the full response must recover exactly.
+async function verifyResume(track, status) {
+  const file = fs.readFileSync(track.parts[0].source);
+  const offset = 135791;
+  const requests = [];
+  const fetch = async (url, options) => {
+    requests.push(options.headers?.Range);
+    if (requests.length === 1) {
+      let sent = false;
+      const read = async () => {
+        if (sent) throw new Error('Simulated interruption');
+        sent = true;
+        return { value: file.subarray(0, offset) };
+      };
+      return { ok: true, status: 200, body: { getReader: () => ({ read }) } };
+    }
+    if (status === 200) return new Response(file);
+    const range = 'bytes ' + offset + '-' + (file.length - 1) + '/' + file.length;
+    return new Response(file.subarray(offset), { status, headers: { 'Content-Range': range } });
+  };
+  const source = fs.readFileSync('js/hero-frames.js', 'utf8');
+  const Clips = vm.runInNewContext(source + '\nHeroClips', {
+    navigator: {}, performance, setTimeout, clearTimeout, fetch, AbortController
+  });
+  const clips = new Clips(track, () => {}, () => assert.fail('Unexpected native fallback'));
+  clips.part = 0;
+  clips.target = 0;
+  const part = clips.parts[0];
+  await clips.load(part);
+  assert.deepEqual(requests, [undefined, 'bytes=' + offset + '-']);
+  assert(part.complete && file.equals(part.data));
+  assert.equal(clips.jobs.size, 0);
+  clips.dispose();
+  assert.equal(clips.bytes, 0);
+}
+
+Promise.all(tracks.flatMap(track => [verifyResume(track, 206), verifyResume(track, 200)]))
+  .then(() => console.log('Verified interrupted clip recovery with and without range support.'))
+  .catch(error => { console.error(error); process.exitCode = 1; });

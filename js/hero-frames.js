@@ -55,9 +55,9 @@ class HeroClips {
     if (this.saveData || this.jobs.size >= 2 || !this.target ||
         this.lastPlan - this.time > 600) return;
 
-    // Compare the runway to measured throughput. Use spare early bandwidth
-    // for the much denser closing scene. Keep the first paint request ahead
-    // of speculative traffic on slow connections.
+    // Keep one download ahead of playback. On long-latency links, overlap
+    // the next handshake with the tail of the previous response. Avoid
+    // splitting bandwidth while the current picture is still at risk.
     if (!current.complete && current.received < Math.min(350000, current.size / 2)) return;
     const speed = Math.max(30, this.speed);
     for (let i = this.part + this.direction; this.parts[i]; i += this.direction) {
@@ -65,11 +65,17 @@ class HeroClips {
       if (next.data) continue;
       if (next.failures) break;
       const distance = this.direction > 0 ? next.first - this.target : this.target - next.last;
-      const seconds = next.size / Math.max(this.rate, 80000);
-      const horizon = Math.min(14, Math.max(5, 2 + 2 * seconds));
-      if (distance <= speed * horizon && (!this.jobs.size || distance / speed < seconds + .65)) {
-        this.load(next);
+      const rate = Math.max(this.rate, 80000);
+      const seconds = next.size / rate;
+      const horizon = Math.min(14, Math.max(this.narrow ? 6 : 9, 3 + 2 * seconds));
+      if (distance > speed * horizon) break;
+      const pending = this.jobs.values().next().value;
+      if (pending) {
+        const tail = (pending.size - pending.received) / rate;
+        const slack = Math.max(.5, Math.min(1.6, this.latency ?? .8));
+        if (tail > slack && distance / speed > seconds + slack) break;
       }
+      this.load(next);
       break;
     }
   }
@@ -94,11 +100,44 @@ class HeroClips {
           Math.abs(distant.id - this.part) < Math.abs(part.id - this.part))) return;
       this.drop(distant);
     }
-    this.jobs.add(part);
     part.data = new Uint8Array(part.size);
     this.bytes += part.size;
     part.received = 0;
     for (const g of part.groups) g.data = part.data.subarray(g.start, g.end);
+    this.jobs.add(part);
+    try {
+      await this.read(part);
+    } catch {
+      if (this.closed) return;
+      // An interrupted connection can leave useful, already displayed
+      // packets in memory. Resume once without downloading that prefix again.
+      if (part.received && part.received < part.size && !part.failures &&
+          Math.abs(this.part - part.id) <= 1) {
+        part.failures++;
+        try {
+          await this.read(part);
+        } catch {
+          if (this.closed) return;
+        }
+      }
+      if (!this.closed && !part.complete) {
+        this.drop(part);
+        // A failed prediction must not tear down healthy buffered playback.
+        if (++part.failures >= 2 && part.id === this.part) {
+          this.unavailable();
+          return;
+        }
+      }
+    } finally {
+      this.jobs.delete(part);
+    }
+    if (this.closed) return;
+    this.fill();
+    this.progress();
+  }
+
+  async read(part) {
+    let offset = part.received;
     const controller = part.controller = new AbortController();
     const started = performance.now();
     let last = started;
@@ -110,10 +149,23 @@ class HeroClips {
     part.timer = setTimeout(watchdog, 12000);
     try {
       const response = await fetch(part.source, {
-        signal: controller.signal, cache: 'force-cache',
+        signal: controller.signal, cache: offset ? 'no-store' : 'force-cache',
+        headers: offset ? { Range: 'bytes=' + offset + '-' } : undefined,
         priority: part.id === this.part ? 'high' : 'low'
       });
       if (!response.ok || !response.body) throw new Error('MP4 unavailable');
+      if (response.status === 206) {
+        const expected = 'bytes ' + offset + '-' + (part.size - 1) + '/' + part.size;
+        if (response.headers.get('Content-Range') !== expected) {
+          controller.abort();
+          throw new Error('Invalid clip range');
+        }
+      } else if (offset) {
+        // A server may ignore Range and return the entire immutable clip.
+        offset = part.received = 0;
+      }
+      const latency = (performance.now() - started) / 1000;
+      this.latency = Math.max(latency, (this.latency ?? .8) * .8);
       const reader = response.body.getReader();
       while (!this.closed) {
         const { done, value } = await reader.read();
@@ -135,22 +187,11 @@ class HeroClips {
       if (this.closed) return;
       if (part.received !== part.size) throw new Error('Truncated video clip');
       part.complete = true;
-      const measured = part.size * 1000 / Math.max(1, last - started);
+      const measured = (part.size - offset) * 1000 / Math.max(1, last - started);
       this.rate = Math.min(10e6, measured * .7 + this.rate * .3);
-    } catch {
-      if (this.closed) return;
-      this.drop(part);
-      // A failed prediction must not tear down healthy buffered playback.
-      if (++part.failures >= 2 && part.id === this.part) {
-        this.unavailable();
-        return;
-      }
     } finally {
       clearTimeout(part.timer);
-      this.jobs.delete(part);
     }
-    this.fill();
-    this.progress();
   }
 
   dispose() {
@@ -170,7 +211,7 @@ class HeroFrames {
     this.ready = ready;
     this.unavailable = unavailable;
     this.frames = new Map();
-    const accelerate = index.width >= 1000 && typeof OffscreenCanvas !== 'undefined';
+    const accelerate = typeof OffscreenCanvas !== 'undefined' && !(navigator.deviceMemory <= 2);
     this.capacity = index.width < 1000 ? (navigator.deviceMemory <= 2 ? 15 : 26)
       : navigator.deviceMemory <= 4 ? 15 : 20;
     this.accelerate = accelerate;
