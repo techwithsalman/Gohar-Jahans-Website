@@ -1,12 +1,19 @@
 /**
  * GOHAR JAHAN'S EVENT MANAGEMENT - FORM VALIDATION & SUBMISSION MODULE
- * Validates inputs, handles client-side submission, and displays luxury toast/alerts.
+ * Validate the static inquiry form and prepare a draft for the visitor.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   const forms = document.querySelectorAll('.inquiry-form');
 
   forms.forEach(form => {
+    const alertBox = form.querySelector('.form-alert');
+    form.addEventListener('input', () => {
+      if (alertBox?.classList.contains('success')) {
+        alertBox.replaceChildren();
+        alertBox.className = 'form-alert';
+      }
+    });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
 
@@ -16,8 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const eventType = form.querySelector('[name="event_type"]');
       const eventDate = form.querySelector('[name="event_date"]');
       const message = form.querySelector('[name="message"]');
-      const submitBtn = form.querySelector('button[type="submit"]');
-      const alertBox = form.querySelector('.form-alert');
 
       // Validation
       if (!nameInput?.value.trim()) {
@@ -26,13 +31,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      if (!phoneInput?.value.trim() || phoneInput.value.trim().length < 8) {
+      if (!phoneInput || phoneInput.value.replace(/\D/g, '').length < 8) {
         showAlert(alertBox, 'Please enter a valid phone number (e.g. 0302 3925887).', 'error');
         phoneInput?.focus();
         return;
       }
 
-      if (!emailInput?.value.trim() || !emailInput.value.includes('@')) {
+      if (!emailInput?.value.trim() || !emailInput.validity.valid) {
         showAlert(alertBox, 'Please enter a valid email address.', 'error');
         emailInput?.focus();
         return;
@@ -44,23 +49,20 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Simulate submission state
-      if (submitBtn) {
-        const originalText = submitBtn.innerHTML;
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span>SENDING INQUIRY...</span>';
-
-        setTimeout(() => {
-          showAlert(
-            alertBox, 
-            "Thank you for your inquiry! Gohar Jahan's Event Management team will contact you within 24 hours to discuss your event.", 
-            'success'
-          );
-          form.reset();
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = originalText;
-        }, 1200);
-      }
+      // The static site has no submission endpoint. Preserve the details
+      // and let the visitor review the enquiry in their own email client.
+      const values = [
+        ['Name', nameInput.value], ['Phone', phoneInput.value], ['Email', emailInput.value],
+        ['Event', eventType?.value], ['Date', eventDate?.value], ['Message', message?.value]
+      ].filter(([, value]) => value);
+      const draft = values.map(([label, value]) => label + ': ' + value).join('\n');
+      const address = 'goharjahanseventmanagement@gmail.com';
+      const link = document.createElement('a');
+      link.href = 'mailto:' + address + '?subject=Event%20inquiry&body=' + encodeURIComponent(draft);
+      link.textContent = 'Open email draft';
+      showAlert(alertBox, 'Your details are ready. Review and send them in your email app. ', 'success');
+      alertBox?.append(link);
+      link.focus({ preventScroll: true });
     });
   });
 

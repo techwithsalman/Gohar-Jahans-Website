@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!header || !body) return;
 
     // Accessibility attributes
+    body.id ||= 'answer-' + index;
+    header.setAttribute('aria-controls', body.id);
     header.setAttribute('role', 'button');
     header.setAttribute('aria-expanded', 'false');
     header.setAttribute('tabindex', '0');
@@ -44,6 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     header.addEventListener('click', toggleItem);
+    if (header.tagName === 'BUTTON') return;
     header.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -51,6 +54,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   });
+
+  // Re-measure wrapped answers when the font loads or the columns resize.
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(entries => {
+      for (const { target } of entries) {
+        const body = target.parentElement;
+        if (body.closest('.faq-item.active')) body.style.maxHeight = body.scrollHeight + 10 + 'px';
+      }
+    });
+    document.querySelectorAll('.faq-body p, .faq-answer p').forEach(p => observer.observe(p));
+  }
 
   // Open first item by default if available
   if (faqItems.length > 0) {

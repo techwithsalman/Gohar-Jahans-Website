@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gohar Jahan's Event Management | Luxury Weddings &amp; Corporate Events Karachi</title>
+  <link rel="icon" type="image/png" href="assets/images/logo.png">
   <meta name="description" content="Gohar Jahan's Event Management is a premier luxury event planner and corporate production company in Karachi, Pakistan. We design royal weddings, corporate conferences, galas, and bespoke private celebrations.">
   <meta name="keywords" content="Event Planner Karachi, Wedding Planner Karachi, Corporate Events Karachi, Catering Karachi, Outdoor Venues Karachi, Stage Decor, Qawwali Night, Gohar Jahan Events">
   
@@ -16,17 +17,17 @@
   <link rel="preload" href="assets/scroll-frames/frame_0000.webp" as="image" fetchpriority="high">
   <script defer src="js/hero-index.js?v=774-2"></script>
   <script defer src="js/hero-frames.js?v=774-3"></script>
-  <script defer src="js/hero-scroll.js?v=774-3"></script>
+  <script defer src="js/hero-scroll.js?v=ivory-1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&amp;family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   
-  <script>if(localStorage.getItem('gj_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}</script>
+  <script>try { if (localStorage.getItem('gj_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
   <!-- CSS Stylesheets -->
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/animations.css">
-  <link rel="stylesheet" href="css/redesign.css">
+  <link rel="stylesheet" href="css/redesign.css?v=ivory-1">
 </head>
 <body>
 
@@ -38,6 +39,7 @@
       <!-- Brand Logo -->
       <a href="index.html" class="site-logo" aria-label="Gohar Jahan's Event Management Homepage">
         <img src="assets/images/logo.png" alt="Gohar Jahan's Event Management Logo" class="site-logo-img">
+        <span class="brand-name" aria-hidden="true">Gohar Jahan’s<small>Event Management</small></span>
       </a>
 
       <!-- Desktop Main Navigation -->
@@ -61,6 +63,10 @@
               <li class="dropdown-item"><a href="pages/photography.html">Photography</a></li>
               <li class="dropdown-item"><a href="pages/bouncer-activity.html">Bouncer &amp; Activity</a></li>
               <li class="dropdown-item"><a href="pages/palki-doli.html">Palki &amp; Doli</a></li>
+              <li class="dropdown-item"><a href="pages/stage-decor.html">Stage Decor</a></li>
+              <li class="dropdown-item"><a href="pages/lighting-sound.html">Lighting &amp; Sound</a></li>
+              <li class="dropdown-item"><a href="pages/entertainment.html">Live Entertainment</a></li>
+              <li class="dropdown-item"><a href="pages/invitation-cards.html">Invitation Cards</a></li>
               <li class="dropdown-item"><a href="pages/gallery.html">Gallery</a></li>
             </ul>
           </li>
@@ -91,7 +97,7 @@
           <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
         </button>
-        <button class="mobile-toggle" aria-label="Toggle Navigation Menu">
+        <button type="button" aria-expanded="false" aria-controls="navigation-drawer" class="mobile-toggle" aria-label="Toggle Navigation Menu">
         <span></span>
         <span></span>
         <span></span>
@@ -102,7 +108,7 @@
 
   <!-- Mobile Drawer & Overlay -->
   <div class="mobile-drawer-overlay"></div>
-  <aside class="mobile-drawer" aria-label="Mobile Navigation">
+  <aside id="navigation-drawer" class="mobile-drawer" aria-label="Mobile Navigation">
     <div class="mobile-drawer-header">
       <img src="assets/images/logo.png" alt="Gohar Jahan's Event Management" style="height: 64px; margin-bottom: 1.5rem;">
       <ul class="mobile-nav-list">
@@ -110,11 +116,11 @@
           <a class='mobile-nav-link active' href="index.html">Home</a>
         </li>
         <li class="mobile-nav-item">
-          <a href="#" class="mobile-nav-link mobile-submenu-toggle">
+          <button type="button" class="mobile-nav-link mobile-submenu-toggle" aria-expanded="false" aria-controls="service-links">
             Our Services
             <svg viewBox="0 0 320 512" style="width: 12px; height: 12px; fill: currentColor;"><path d="M31.3 192h257.3c17.8 0 26.7 21.5 14.1 34.1L174.1 354.8c-7.8 7.8-20.5 7.8-28.3 0L17.2 226.1C4.6 213.5 13.5 192 31.3 192z"></path></svg>
-          </a>
-          <ul class="mobile-submenu">
+          </button>
+          <ul class="mobile-submenu" id="service-links">
             <li class="mobile-submenu-item"><a href="pages/wedding-reception.html">Wedding &amp; Reception</a></li>
             <li class="mobile-submenu-item"><a href="pages/outdoor-venues.html">Outdoor Venues</a></li>
             <li class="mobile-submenu-item"><a href="pages/catering.html">Catering Service</a></li>
@@ -124,6 +130,10 @@
             <li class="mobile-submenu-item"><a href="pages/photography.html">Photography</a></li>
             <li class="mobile-submenu-item"><a href="pages/bouncer-activity.html">Bouncer &amp; Activity</a></li>
             <li class="mobile-submenu-item"><a href="pages/palki-doli.html">Palki &amp; Doli</a></li>
+            <li class="mobile-submenu-item"><a href="pages/stage-decor.html">Stage Decor</a></li>
+            <li class="mobile-submenu-item"><a href="pages/lighting-sound.html">Lighting &amp; Sound</a></li>
+            <li class="mobile-submenu-item"><a href="pages/entertainment.html">Live Entertainment</a></li>
+            <li class="mobile-submenu-item"><a href="pages/invitation-cards.html">Invitation Cards</a></li>
             <li class="mobile-submenu-item"><a href="pages/gallery.html">Gallery</a></li>
           </ul>
         </li>
@@ -157,8 +167,9 @@
         <div class="hero-bg">
           <img id="hero-scroll-fallback" width="1920" height="1080" fetchpriority="high" src="assets/scroll-frames/frame_0000.webp" alt="Luxury Event Venue Setup in Karachi">
           <canvas id="hero-scroll-canvas" width="1920" height="1080" hidden aria-hidden="true"></canvas>
-          <div class="hero-copy" id="hero-copy">
+          <div class="hero-copy is-visible is-opening" id="hero-copy">
             <div class="hero-content">
+              <span class="floral-mark" aria-hidden="true"></span>
               <h1 class="hero-title">
                 We Design Experiences
                 <span>That Stay With You</span>
@@ -204,7 +215,7 @@
               <div class="highlight-card-icon">
                 <svg viewBox="0 0 34 32"><path d="M33.275 18.422c-0.637-1.976-1.785-3.633-3.378-4.908 1.211-0.701 2.104-1.594 2.422-2.614 0.51-1.594-0.127-3.187-1.53-3.57-0.892-0.319-1.721-0.064-2.231 0.191-0.255-0.51-0.765-1.147-1.721-1.402-0.637-0.319-1.339-0.191-1.976 0.191-0.574 0.382-1.020 1.020-1.275 1.721-0.319 0.956-0.191 2.040 0.255 3.187-1.211-0.064-2.422 0.127-3.57 0.51-0.128 0.064-0.191 0.064-0.319 0.127-0.765-1.785-2.104-3.315-3.761-4.462-1.657-1.084-3.633-1.721-5.61-1.721 0.191-0.382 0.319-0.701 0.382-1.084 0.064-0.255-0.064-0.51-0.319-0.637-0.255-0.064-0.51 0.064-0.637 0.319-0.127 0.51-0.382 1.020-0.701 1.594 0 0 0 0 0 0-0.255 0.446-0.574 0.892-0.956 1.339-0.255 0.319-0.637 0.446-1.020 0.319-2.359-0.51-3.825-1.53-4.271-2.869-0.319-1.084 0.064-2.040 0.892-2.359 0.892-0.255 1.594 0.191 1.785 0.319 0.128 0.127 0.319 0.127 0.51 0.064s0.319-0.191 0.382-0.382c0.064-0.255 0.382-1.020 1.275-1.275 0.829-0.255 1.721 0.319 2.104 1.402 0 0 0 0 0 0.064 0.064 0.255 0.382 0.382 0.637 0.319s0.382-0.382 0.319-0.637c0 0 0-0.064 0-0.064-0.51-1.594-1.976-2.486-3.315-2.040-0.892 0.319-1.402 0.956-1.721 1.402-0.574-0.191-1.339-0.382-2.295-0.064-1.339 0.382-1.976 1.976-1.466 3.57 0.319 1.020 1.084 1.912 2.295 2.55-1.657 1.147-2.996 2.805-3.697 4.717-0.892 2.231-0.956 4.717-0.191 6.948 0.637 2.040 1.912 3.825 3.633 5.1 0.064 0.064 0.191 0.128 0.319 0.128s0.319-0.064 0.382-0.191c0.191-0.191 0.128-0.51-0.128-0.701-1.53-1.147-2.677-2.741-3.251-4.59-1.339-4.080 0.382-8.669 4.016-10.9 0.382 0.127 0.829 0.319 1.275 0.446-1.594 0.765-2.932 2.040-3.825 3.761-1.466 2.614-1.339 5.673 0.255 8.159 1.53 2.486 4.207 4.016 7.139 4.016 1.020 0 1.976-0.191 2.869-0.51 0.064 0.255 0.127 0.574 0.255 0.829 0 0.064 0 0.064 0.064 0.128-0.064 0-0.191 0.064-0.255 0.064-2.295 0.701-4.717 0.574-6.884-0.446-0.255-0.128-0.574 0-0.637 0.255-0.128 0.255 0 0.574 0.255 0.637 1.402 0.637 2.869 0.956 4.398 0.956 1.084 0 2.167-0.191 3.187-0.51 0.127-0.064 0.191-0.064 0.319-0.128 0.956 2.167 2.614 3.952 4.717 5.036 1.466 0.765 3.123 1.147 4.717 1.147 1.084 0 2.167-0.191 3.187-0.51 2.614-0.829 4.781-2.677 6.056-5.163 1.275-2.295 1.466-5.1 0.637-7.777z"></path></svg>
               </div>
-              <h3 class="highlight-card-title">WEDDING PLANNING &amp; DESIGN</h3>
+              <h3 class="highlight-card-title">Wedding Planning &amp; Design</h3>
               <p class="highlight-card-desc">Nikahs, mehndi celebrations, sundown, walimas and intimate weddings with coordinated design and hospitality.</p>
               <a class='highlight-card-btn' href="pages/wedding-reception.html">DISCOVER MORE</a>
             </div>
@@ -220,7 +231,7 @@
               <div class="highlight-card-icon">
                 <svg viewBox="0 0 576 512"><path d="M96,128A64,64,0,1,0,32,64,64,64,0,0,0,96,128Zm0,176.08a44.11,44.11,0,0,1,13.64-32L181.77,204c1.65-1.55,3.77-2.31,5.61-3.57A63.91,63.91,0,0,0,128,160H64A64,64,0,0,0,0,224v96a32,32,0,0,0,32,32V480a32,32,0,0,0,32,32h64a32,32,0,0,0,32-32V383.61l-50.36-47.53A44.08,44.08,0,0,1,96,304.08ZM480,128a64,64,0,1,0-64-64A64,64,0,0,0,480,128Zm32,32H448a63.91,63.91,0,0,0-59.38,40.42c1.84,1.27,4,2,5.62,3.59l72.12,68.06a44.37,44.37,0,0,1,0,64L416,383.62V480a32,32,0,0,0,32,32h64a32,32,0,0,0,32-32V352a32,32,0,0,0,32-32V224A64,64,0,0,0,512,160ZM444.4,295.34l-72.12-68.06A12,12,0,0,0,352,236v36H224V236a12,12,0,0,0-20.28-8.73L131.6,295.34a12.4,12.4,0,0,0,0,17.47l72.12,68.07A12,12,0,0,0,224,372.14V336H352v36.14a12,12,0,0,0,20.28,8.74l72.12-68.07A12.4,12.4,0,0,0,444.4,295.34Z"></path></svg>
               </div>
-              <h3 class="highlight-card-title">CORPORATE EVENTS</h3>
+              <h3 class="highlight-card-title">Corporate Events</h3>
               <p class="highlight-card-desc">Conferences, launches, annual dinners, summits, and executive galas delivered with strategic precision.</p>
               <a class='highlight-card-btn' href="pages/corporate-events.html">DISCOVER MORE</a>
             </div>
@@ -236,7 +247,7 @@
               <div class="highlight-card-icon">
                 <svg viewBox="0 0 32 32"><path d="M15.988 6.775c-3.694 0-6.694 3.006-6.694 6.694s3 6.7 6.694 6.7 6.694-3.006 6.694-6.694-3-6.7-6.694-6.7zM15.988 18.563c-2.806 0-5.088-2.288-5.088-5.088s2.287-5.088 5.088-5.088 5.088 2.287 5.088 5.088-2.275 5.088-5.088 5.088zM15.988 0.4c-0.15 0-0.306 0-0.456 0.006-6.456 0.225-11.787 5.237-12.406 11.662-0.119 1.244-0.056 2.494 0.169 3.688 0 0 0.019 0.15 0.094 0.431 0.194 0.881 0.494 1.744 0.862 2.538 1.331 3.15 4.244 8 10.569 13.25 0.331 0.275 0.75 0.425 1.188 0.425 0.431 0 0.85-0.15 1.188-0.425 6.319-5.244 9.231-10.1 10.556-13.225 0.381-0.819 0.675-1.681 0.869-2.563 0.038-0.156 0.063-0.287 0.087-0.412 0.156-0.806 0.238-1.631 0.238-2.456-0.025-7.119-5.825-12.919-12.956-12.919z"></path></svg>
               </div>
-              <h3 class="highlight-card-title">VENUE SELECTION</h3>
+              <h3 class="highlight-card-title">Venue Selection</h3>
               <p class="highlight-card-desc">Find the ideal outdoor wedding and banquet venues in Karachi assessed for capacity, layout, and guest comfort.</p>
               <a class='highlight-card-btn' href="pages/outdoor-venues.html">DISCOVER MORE</a>
             </div>
@@ -252,7 +263,7 @@
               <div class="highlight-card-icon">
                 <svg viewBox="0 0 32 32"><path d="M12.8 0.8c0-0.442-0.358-0.8-0.8-0.8s-0.8 0.358-0.8 0.8c0 2.089 0.404 3.835 0.728 5.238 0.316 1.367 0.566 2.447 0.207 2.897-0.298 0.374-1.147 0.592-2.529 0.649-0.004-0.26-0.006-0.521-0.006-0.785v-6.4c0-0.442-0.358-0.8-0.8-0.8s-0.8 0.358-0.8 0.8v6.4c0 0.263-0.002 0.524-0.006 0.783-1.378-0.059-2.226-0.278-2.524-0.653-0.36-0.452-0.111-1.534 0.205-2.903 0.323-1.401 0.724-3.144 0.724-5.227 0-0.442-0.358-0.8-0.8-0.8s-0.8 0.358-0.8 0.8c0 1.902-0.379 3.546-0.684 4.868-0.412 1.789-0.738 3.203 0.102 4.259 0.624 0.784 1.762 1.173 3.733 1.256-0.179 4.464-0.826 8.305-1.362 11.483-0.713 4.23-1.184 7.024 0.019 8.447 0.498 0.589 1.235 0.888 2.192 0.888s1.694-0.299 2.192-0.888c1.204-1.424 0.732-4.22 0.019-8.454-0.535-3.176-1.181-7.015-1.362-11.475 1.975-0.080 3.114-0.468 3.738-1.253 0.839-1.055 0.512-2.466 0.099-4.254-0.306-1.324-0.687-2.971-0.687-4.877z"></path></svg>
               </div>
-              <h3 class="highlight-card-title">DINING &amp; CATERING</h3>
+              <h3 class="highlight-card-title">Dining &amp; Catering</h3>
               <p class="highlight-card-desc">Customised culinary experiences for weddings and corporate galas with refined service flow and presentation.</p>
               <a class='highlight-card-btn' href="pages/catering.html">DISCOVER MORE</a>
             </div>
@@ -264,7 +275,7 @@
     <!-- ========================================================================
          4. BEHIND THE SCENES REEL & WHO WE ARE
          ======================================================================== -->
-    <section class="section section-secondary">
+    <section class="section section-secondary studio-section">
       <div class="container">
         <div class="grid-2">
           <!-- Left: Video Reel Feature -->
@@ -275,7 +286,7 @@
             </div>
             <div class="reel-frame video-container" data-video-id="zpPYeW-XMSI">
               <img loading="lazy" decoding="async" src="assets/images/reel-poster.jpg" alt="Gohar Jahan's wedding planning reel">
-              <div class="reel-play-btn" role="button" aria-label="Play Reel Video">
+              <div class="reel-play-btn" tabindex="0" role="button" aria-label="Play Reel Video">
                 <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
               </div>
             </div>
@@ -327,7 +338,7 @@
     <!-- ========================================================================
          5. 4-STEP PROCESS SECTION
          ======================================================================== -->
-    <section class="section section-dark">
+    <section class="section section-dark approach-section">
       <div class="container">
         <div class="section-header text-center reveal-on-scroll">
           <span class="section-subtitle has-border">OUR PROCESS</span>
@@ -382,7 +393,7 @@
     <!-- ========================================================================
          6. WHAT WE DO (Detailed Services Breakdown)
          ======================================================================== -->
-    <section class="section section-secondary">
+    <section class="section section-secondary services-section">
       <div class="container">
         <div class="section-header text-center reveal-on-scroll">
           <span class="section-subtitle has-border">WHAT WE DO</span>
@@ -501,7 +512,7 @@
     <!-- ========================================================================
          7. CORPORATE EVENT MANAGEMENT FEATURE
          ======================================================================== -->
-    <section class="section section-dark">
+    <section class="section section-dark corporate-section">
       <div class="container">
         <div class="corporate-feature-box">
           <div class="grid-2">
@@ -570,7 +581,7 @@
     <!-- ========================================================================
          8. CONTACT / INQUIRY SECTION
          ======================================================================== -->
-    <section class="section section-secondary" id="inquiry">
+    <section class="section section-secondary inquiries-section" id="inquiry">
       <div class="container">
         <div class="inquiry-wrapper">
           <div class="grid-2">
@@ -624,7 +635,7 @@
               <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">Share your event details below and our team will handle the rest.</p>
               
               <form class="inquiry-form" novalidate>
-                <div class="form-alert"></div>
+                <div class="form-alert" role="status"></div>
 
                 <div class="form-row">
                   <div class="form-group">
@@ -665,7 +676,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-gold" style="width: 100%;">
-                  <span>SEND INQUIRY</span>
+                  <span>Prepare email inquiry</span>
                 </button>
               </form>
             </div>
@@ -677,7 +688,7 @@
     <!-- ========================================================================
          9. SIGNATURE WORK / MASONRY GALLERY
          ======================================================================== -->
-    <section class="section section-dark" id="gallery">
+    <section class="section section-dark portfolio-section" id="gallery">
       <div class="container">
         <div class="section-header text-center reveal-on-scroll">
           <span class="section-subtitle has-border">OUR SIGNATURE WORK</span>
@@ -772,10 +783,10 @@
     </section>
 
     <!-- Lightbox Modal -->
-    <div class="lightbox-modal" role="dialog" aria-modal="true">
-      <div class="lightbox-close">&times;</div>
+    <div class="lightbox-modal" role="dialog" aria-modal="true" aria-label="Event photograph">
+      <button type="button" class="lightbox-close" aria-label="Close photo">&times;</button>
       <div class="lightbox-content">
-        <img src="" alt="" class="lightbox-img">
+        <img alt="" class="lightbox-img">
         <div class="lightbox-caption"></div>
       </div>
     </div>
@@ -783,10 +794,10 @@
     <!-- ========================================================================
          10. WHY GOHAR JAHAN'S & LEADERSHIP SECTION
          ======================================================================== -->
-    <section class="section section-secondary">
+    <section class="section section-secondary team-section">
       <div class="container">
         <!-- Why Choose Us -->
-        <div class="grid-2" style="margin-bottom: 5rem;">
+        <div class="grid-2">
           <div class="reveal-on-scroll">
             <span class="section-subtitle has-border">WHY GOHAR JAHAN'S</span>
             <h2 class="section-title">One Team Across Every Moving Part</h2>
@@ -806,7 +817,7 @@
             </div>
           </div>
 
-          <div class="img-hover-zoom reveal-on-scroll delay-200" style="border-radius: var(--border-radius-card); border: 1px solid var(--border-gold); overflow: hidden; box-shadow: var(--shadow-md);">
+          <div class="img-hover-zoom reveal-on-scroll delay-200">
             <img loading="lazy" decoding="async" width="1000" height="668" src="assets/images/outdoor-venues.jpg" alt="Gohar Jahan's Event Management Team On-Site Execution">
           </div>
         </div>
@@ -831,7 +842,7 @@
     <!-- ========================================================================
          11. PRIMARY FINAL CTA BANNER
          ======================================================================== -->
-    <section class="section section-dark cta-banner-section" style="background: var(--luxury-dark-gradient); border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);">
+    <section class="section section-dark cta-banner-section invitation-section">
       <div class="container">
         <div class="cta-centered-box reveal-on-scroll">
           <span class="section-subtitle has-border">BEGIN YOUR EVENT JOURNEY</span>
@@ -855,7 +866,7 @@
     <!-- ========================================================================
          12. FAQ ACCORDION SECTION (5 Top Q&As)
          ======================================================================== -->
-    <section class="section section-secondary" id="faq">
+    <section class="section section-secondary questions-section" id="faq">
       <div class="container">
         <div class="section-header text-center reveal-on-scroll">
           <span class="section-subtitle has-border">FREQUENTLY ASKED QUESTIONS</span>
@@ -925,7 +936,7 @@
     <!-- ========================================================================
          13. TESTIMONIALS SLIDER SECTION (6 Testimonials)
          ======================================================================== -->
-    <section class="section section-dark testimonials-section">
+    <section class="section section-dark testimonials-section voices-section">
       <div class="container">
         <div class="section-header text-center reveal-on-scroll">
           <span class="section-subtitle has-border">CLIENT EXPERIENCES</span>
@@ -1028,7 +1039,7 @@
     <!-- ========================================================================
          14. JOURNAL / BLOG PREVIEW SECTION
          ======================================================================== -->
-    <section class="section section-secondary">
+    <section class="section section-secondary journal-section">
       <div class="container">
         <div class="section-header text-center reveal-on-scroll">
           <span class="section-subtitle has-border">EVENT JOURNAL</span>
@@ -1050,8 +1061,8 @@
               <p class="blog-card-desc">
                 A comprehensive review of Karachi's premier open lawns, DHA club grounds, beach pavilions, and luxury farmhouses with capacity specs.
               </p>
-              <a class='blog-card-link' href="pages/blogs.html">
-                Read Full Article &rarr;
+              <a class='blog-card-link' href="pages/blogs.html#outdoor-venues">
+                View journal entry &rarr;
               </a>
             </div>
           </article>
@@ -1069,8 +1080,8 @@
               <p class="blog-card-desc">
                 Discover how to balance traditional marigolds, fairy light canopies, and neon dance floors to achieve an electric atmosphere.
               </p>
-              <a class='blog-card-link' href="pages/blogs.html">
-                Read Full Article &rarr;
+              <a class='blog-card-link' href="pages/blogs.html#mehndi-lighting">
+                View journal entry &rarr;
               </a>
             </div>
           </article>
@@ -1088,8 +1099,8 @@
               <p class="blog-card-desc">
                 Key technical and logistical factors to guarantee a seamless corporate summit, including SMD LED specs and VIP protocol.
               </p>
-              <a class='blog-card-link' href="pages/blogs.html">
-                Read Full Article &rarr;
+              <a class='blog-card-link' href="pages/blogs.html#corporate-checklist">
+                View journal entry &rarr;
               </a>
             </div>
           </article>
@@ -1100,7 +1111,7 @@
     <!-- ========================================================================
          15. FINAL PLAN YOUR EVENT CTA
          ======================================================================== -->
-    <section class="section section-dark cta-banner-section" style="background: var(--luxury-dark-gradient); border-top: 1px solid var(--border-gold);">
+    <section class="section section-dark cta-banner-section closing-section">
       <div class="container">
         <div class="cta-centered-box reveal-on-scroll">
           <span class="section-tag">Let's Create Together</span>
@@ -1176,9 +1187,9 @@
         <div class="footer-col">
           <h4>Resources</h4>
           <ul class="footer-links">
-            <li><a href="pages/contact.html">Privacy Policy</a></li>
-            <li><a href="pages/contact.html">Terms &amp; Conditions</a></li>
-            <li><a href="pages/contact.html">Careers</a></li>
+            <li><a title="Request Privacy Policy by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Privacy%20Policy">Privacy Policy</a></li>
+            <li><a title="Request Terms &amp; Conditions by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Terms%20%26%20Conditions">Terms &amp; Conditions</a></li>
+            <li><a title="Ask about careers by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Ask%20about%20careers">Careers</a></li>
             <li><a href="pages/blogs.html">Blogs &amp; Insights</a></li>
             <li><a href="pages/contact.html">Contact Us</a></li>
           </ul>
@@ -1221,9 +1232,9 @@
       <div class="footer-bottom">
         <p>&copy; Gohar Jahan's Event Management. All Rights Reserved. | Designed &amp; Developed by <span class="developer-name">Salman Khan</span></p>
         <div class="footer-bottom-links">
-          <a href="pages/contact.html">Privacy Policy</a>
-          <a href="pages/contact.html">Terms &amp; Conditions</a>
-          <a href="pages/contact.html">Sitemap</a>
+          <a title="Request Privacy Policy by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Privacy%20Policy">Privacy Policy</a>
+          <a title="Request Terms &amp; Conditions by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Terms%20%26%20Conditions">Terms &amp; Conditions</a>
+          <button type="button" class="sitemap-toggle" aria-expanded="false" aria-controls="sitemap" hidden>Sitemap</button>
         </div>
       </div>
     </div>
@@ -1237,14 +1248,14 @@
   <!-- ========================================================================
        17. JAVASCRIPT BUNDLE
        ======================================================================== -->
-  <script src="js/navigation.js"></script>
-  <script src="js/slider.js"></script>
-  <script src="js/faq.js"></script>
-  <script src="js/gallery.js"></script>
-  <script src="js/animations.js"></script>
-  <script src="js/form.js"></script>
+  <script src="js/navigation.js?v=ivory-1"></script>
+  <script src="js/slider.js?v=ivory-1"></script>
+  <script src="js/faq.js?v=ivory-1"></script>
+  <script src="js/gallery.js?v=ivory-1"></script>
+  <script src="js/animations.js?v=ivory-1"></script>
+  <script src="js/form.js?v=ivory-1"></script>
   <script src="js/main.js?v=774-2"></script>
-  <script src="js/redesign.js"></script>
+  <script src="js/redesign.js?v=ivory-1"></script>
 </body>
 </html>
 

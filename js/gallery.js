@@ -11,31 +11,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const lightboxCaption = lightbox?.querySelector('.lightbox-caption');
   const lightboxClose = lightbox?.querySelector('.lightbox-close');
 
-  // 1. Category Filtering
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+  const grid = document.querySelector('.gallery-grid');
+  let opener;
 
-      const filter = btn.getAttribute('data-filter') || 'all';
-
-      galleryItems.forEach(item => {
-        const category = item.getAttribute('data-category') || '';
-        if (filter === 'all' || category.includes(filter)) {
-          item.style.display = 'block';
-          setTimeout(() => {
-            item.style.opacity = '1';
-            item.style.transform = 'scale(1)';
-          }, 50);
-        } else {
-          item.style.opacity = '0';
-          item.style.transform = 'scale(0.95)';
-          setTimeout(() => {
-            item.style.display = 'none';
-          }, 300);
-        }
-      });
+  const filterGallery = (active) => {
+    const category = active.dataset.filter || 'all';
+    grid?.classList.toggle('is-filtered', category !== 'all');
+    filterBtns.forEach(btn => {
+      btn.classList.toggle('active', btn === active);
+      btn.setAttribute('aria-pressed', String(btn === active));
     });
+    // No delayed display changes. A second click always wins immediately.
+    galleryItems.forEach(item => {
+      const tags = (item.dataset.category || '').split(/\s+/);
+      item.hidden = category !== 'all' && !tags.includes(category);
+    });
+  };
+  filterBtns.forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.classList.contains('active')));
+    btn.addEventListener('click', () => filterGallery(btn));
   });
 
   // 2. Lightbox Modal
@@ -45,11 +39,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const title = item.querySelector('.gallery-item-title')?.textContent || img?.alt || 'Signature Event';
 
       if (img && lightbox && lightboxImg) {
-        lightboxImg.src = img.src;
+        opener = item;
+        lightboxImg.src = img.currentSrc || img.src;
         lightboxImg.alt = title;
         if (lightboxCaption) lightboxCaption.textContent = title;
         lightbox.classList.add('active');
         document.documentElement.classList.add('lightbox-open');
+        lightboxClose?.focus({ preventScroll: true });
       }
     });
   });
@@ -57,6 +53,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const closeLightbox = () => {
     lightbox?.classList.remove('active');
     document.documentElement.classList.remove('lightbox-open');
+    opener?.focus({ preventScroll: true });
+    opener = null;
   };
 
   lightboxClose?.addEventListener('click', closeLightbox);
@@ -67,6 +65,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && lightbox?.classList.contains('active')) {
+      e.preventDefault();
+      lightboxClose?.focus({ preventScroll: true });
+    }
     if (e.key === 'Escape' && lightbox?.classList.contains('active')) {
       closeLightbox();
     }

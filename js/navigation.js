@@ -10,6 +10,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileOverlay = document.querySelector('.mobile-drawer-overlay');
   const mobileSubmenuToggles = document.querySelectorAll('.mobile-submenu-toggle');
 
+  // Keep the footer directory in sync with the desktop menu.
+  const sitemapToggle = document.querySelector('.sitemap-toggle');
+  if (sitemapToggle && header) {
+    const sitemap = document.createElement('nav');
+    sitemap.id = 'sitemap';
+    sitemap.hidden = true;
+    sitemap.setAttribute('aria-label', 'Sitemap');
+    for (const source of header.querySelectorAll('.main-nav a:not(.has-dropdown > a)')) {
+      const link = document.createElement('a');
+      link.href = source.href;
+      link.textContent = source.textContent.trim();
+      if (link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
+      sitemap.append(link);
+    }
+    sitemapToggle.closest('.footer-bottom').after(sitemap);
+    sitemapToggle.hidden = false;
+    sitemapToggle.addEventListener('click', () => {
+      sitemap.hidden = !sitemap.hidden;
+      sitemapToggle.setAttribute('aria-expanded', String(!sitemap.hidden));
+      if (!sitemap.hidden) sitemap.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
   // Only update the fixed header when crossing its threshold.
   const handleScroll = () => {
     header?.classList.toggle('scrolled', window.scrollY > 40);
@@ -24,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mobileToggle?.classList.toggle('active', open);
     mobileToggle?.setAttribute('aria-expanded', String(open));
     mobileDrawer?.classList.toggle('open', open);
+    if (mobileDrawer) mobileDrawer.inert = !open;
     mobileOverlay?.classList.toggle('active', open);
     document.documentElement.classList.toggle('drawer-open', open);
   };
@@ -44,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && mobileDrawer?.classList.contains('open')) {
       closeDrawer();
+      mobileToggle?.focus({ preventScroll: true });
     }
   });
 
@@ -57,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (submenu) {
         const isOpen = submenu.classList.contains('expanded');
+        toggle.setAttribute('aria-expanded', String(!isOpen));
         if (isOpen) {
           submenu.classList.remove('expanded');
           if (icon) icon.style.transform = 'rotate(0deg)';

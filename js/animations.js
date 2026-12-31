@@ -83,6 +83,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // 4. YouTube Video Embed Trigger
   const videoPosters = document.querySelectorAll('.tce-founder-media__poster, .reel-play-btn, .video-play-trigger');
   videoPosters.forEach(poster => {
+    if (poster.getAttribute('role') === 'button') {
+      poster.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          poster.click();
+        }
+      });
+    }
     poster.addEventListener('click', () => {
       const container = poster.closest('.video-container') || poster.parentElement;
       const videoId = container?.getAttribute('data-video-id') || 'zpPYeW-XMSI';

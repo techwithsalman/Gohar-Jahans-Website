@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Contact Gohar Jahan's Event Management | Karachi Office</title>
+  <link rel="icon" type="image/png" href="../assets/images/logo.png">
   <meta name="description" content="Connect with Karachi’s luxury event planners. Book a private consultation for royal weddings, corporate galas, or bespoke celebrations.">
   <meta name="keywords" content="Contact Event Planner Karachi, Wedding Planner Office Burns Garden Karachi, Gohar Jahan Events Phone Number">
   
@@ -15,14 +16,14 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&amp;family=Montserrat:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   
-  <script>if(localStorage.getItem('gj_theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');}</script>
+  <script>try { if (localStorage.getItem('gj_theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
   <!-- CSS Stylesheets -->
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
   <link rel="stylesheet" href="../css/animations.css">
-  <link rel="stylesheet" href="../css/redesign.css">
+  <link rel="stylesheet" href="../css/redesign.css?v=ivory-1">
 </head>
 <body>
   <!-- ========================================================================
@@ -33,6 +34,7 @@
       <!-- Brand Logo -->
       <a href="../index.html" class="site-logo" aria-label="Gohar Jahan's Event Management Homepage">
         <img src="../assets/images/logo.png" alt="Gohar Jahan's Event Management Logo" class="site-logo-img">
+        <span class="brand-name" aria-hidden="true">Gohar Jahan’s<small>Event Management</small></span>
       </a>
 
       <!-- Desktop Main Navigation -->
@@ -56,6 +58,10 @@
               <li class="dropdown-item"><a href="photography.html">Photography</a></li>
               <li class="dropdown-item"><a href="bouncer-activity.html">Bouncer &amp; Activity</a></li>
               <li class="dropdown-item"><a href="palki-doli.html">Palki &amp; Doli</a></li>
+              <li class="dropdown-item"><a href="stage-decor.html">Stage Decor</a></li>
+              <li class="dropdown-item"><a href="lighting-sound.html">Lighting &amp; Sound</a></li>
+              <li class="dropdown-item"><a href="entertainment.html">Live Entertainment</a></li>
+              <li class="dropdown-item"><a href="invitation-cards.html">Invitation Cards</a></li>
               <li class="dropdown-item"><a href="gallery.html">Gallery</a></li>
             </ul>
           </li>
@@ -86,7 +92,7 @@
           <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
         </button>
-        <button class="mobile-toggle" aria-label="Toggle Navigation Menu">
+        <button type="button" aria-expanded="false" aria-controls="navigation-drawer" class="mobile-toggle" aria-label="Toggle Navigation Menu">
         <span></span>
         <span></span>
         <span></span>
@@ -97,7 +103,7 @@
 
   <!-- Mobile Drawer & Overlay -->
   <div class="mobile-drawer-overlay"></div>
-  <aside class="mobile-drawer" aria-label="Mobile Navigation">
+  <aside id="navigation-drawer" class="mobile-drawer" aria-label="Mobile Navigation">
     <div class="mobile-drawer-header">
       <img src="../assets/images/logo.png" alt="Gohar Jahan's Event Management" style="height: 64px; margin-bottom: 1.5rem;">
       <ul class="mobile-nav-list">
@@ -105,11 +111,11 @@
           <a class='mobile-nav-link ' href="../index.html">Home</a>
         </li>
         <li class="mobile-nav-item">
-          <a href="#" class="mobile-nav-link mobile-submenu-toggle">
+          <button type="button" class="mobile-nav-link mobile-submenu-toggle" aria-expanded="false" aria-controls="service-links">
             Our Services
             <svg viewBox="0 0 320 512" style="width: 12px; height: 12px; fill: currentColor;"><path d="M31.3 192h257.3c17.8 0 26.7 21.5 14.1 34.1L174.1 354.8c-7.8 7.8-20.5 7.8-28.3 0L17.2 226.1C4.6 213.5 13.5 192 31.3 192z"></path></svg>
-          </a>
-          <ul class="mobile-submenu">
+          </button>
+          <ul class="mobile-submenu" id="service-links">
             <li class="mobile-submenu-item"><a href="wedding-reception.html">Wedding &amp; Reception</a></li>
             <li class="mobile-submenu-item"><a href="outdoor-venues.html">Outdoor Venues</a></li>
             <li class="mobile-submenu-item"><a href="catering.html">Catering Service</a></li>
@@ -119,6 +125,10 @@
             <li class="mobile-submenu-item"><a href="photography.html">Photography</a></li>
             <li class="mobile-submenu-item"><a href="bouncer-activity.html">Bouncer &amp; Activity</a></li>
             <li class="mobile-submenu-item"><a href="palki-doli.html">Palki &amp; Doli</a></li>
+            <li class="mobile-submenu-item"><a href="stage-decor.html">Stage Decor</a></li>
+            <li class="mobile-submenu-item"><a href="lighting-sound.html">Lighting &amp; Sound</a></li>
+            <li class="mobile-submenu-item"><a href="entertainment.html">Live Entertainment</a></li>
+            <li class="mobile-submenu-item"><a href="invitation-cards.html">Invitation Cards</a></li>
             <li class="mobile-submenu-item"><a href="gallery.html">Gallery</a></li>
           </ul>
         </li>
@@ -146,28 +156,28 @@
 <main>
   
   <!-- Page Hero / Banner -->
-  <section class="page-banner" style="position: relative; padding: 180px 0 95px; background: linear-gradient(90deg, rgba(21,15,12,0.70), rgba(21,15,12,0.27)), url('../assets/images/hero-bg.jpg') center/cover no-repeat; text-align: center; border-bottom: 1px solid var(--border-gold);">
+  <section class="page-banner" style="--banner: url('../assets/images/hero-bg.jpg')">
     <div class="container reveal-on-scroll">
-      <div class="breadcrumbs" style="display: flex; justify-content: center; align-items: center; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--gold-luxury); margin-bottom: 1.25rem;">
-        <a href="../index.html">Home</a><span class="crumb-separator" style="color: var(--gold-luxury); margin: 0 0.5rem;">/</span> <span>Contact Us</span>
+      <div class="breadcrumbs">
+        <a href="../index.html">Home</a><span class="crumb-separator">/</span> <span>Contact Us</span>
       </div>
-      <h1 class="page-title" style="font-family: var(--font-serif); font-size: clamp(2.2rem, 4.2vw, 3.6rem); color: var(--text-cream); letter-spacing: 0.04em; margin-bottom: 1rem;">
+      <h1 class="page-title">
         Contact Us
       </h1>
-      <p class="page-subtitle" style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--champagne); font-style: italic; max-width: 740px; margin: 0 auto;">
+      <p class="page-subtitle">
         Let’s begin designing your unforgettable celebration or high-profile corporate event in Karachi.
       </p>
     </div>
   </section>
 
-  <section class="contact-page-section" style="padding: 100px 0; background: var(--bg-primary);">
+  <section class="contact-page-section">
     <div class="container">
       <div class="grid-2 contact-page-grid">
         
         <!-- Contact Info Side -->
         <div class="inquiry-info reveal-on-scroll">
           <span class="section-tag">Get in Touch</span>
-          <h2 class="section-title" style="text-align: left;">VISIT OUR KARACHI OFFICE OR <span class="gold-gradient-text">REACH OUT DIRECTLY</span></h2>
+          <h2 class="section-title" style="text-align: left;">Visit our Karachi office or <span class="gold-gradient-text">reach out directly</span></h2>
           <div class="gold-divider" style="margin: 1.5rem 0;"></div>
           <p class="section-description" style="text-align: left; margin-bottom: 2rem;">
             Our team of senior event directors is ready to discuss your vision, provide 3D concept proposals, and guide you through an effortless planning experience.
@@ -215,7 +225,7 @@
           <h3 style="font-family: var(--font-serif); font-size: 1.6rem; color: var(--gold-light); margin-bottom: 1.5rem;">Submit Event Inquiry</h3>
           
           <form class="inquiry-form" id="contactForm" novalidate>
-            <div class="form-alert"></div>
+            <div class="form-alert" role="status"></div>
 
             <div class="form-group">
               <label for="contactName" class="form-label">Full Name <span class="req">*</span></label>
@@ -257,7 +267,7 @@
             </div>
 
             <button type="submit" class="btn btn-gold" style="width: 100%; justify-content: center;">
-              <span>Submit Inquiry &amp; Request Consultation</span>
+              <span>Prepare consultation email</span>
             </button>
           </form>
         </div>
@@ -320,9 +330,9 @@
         <div class="footer-col">
           <h4>Resources</h4>
           <ul class="footer-links">
-            <li><a href="contact.html">Privacy Policy</a></li>
-            <li><a href="contact.html">Terms &amp; Conditions</a></li>
-            <li><a href="contact.html">Careers</a></li>
+            <li><a title="Request Privacy Policy by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Privacy%20Policy">Privacy Policy</a></li>
+            <li><a title="Request Terms &amp; Conditions by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Terms%20%26%20Conditions">Terms &amp; Conditions</a></li>
+            <li><a title="Ask about careers by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Ask%20about%20careers">Careers</a></li>
             <li><a href="blogs.html">Blogs &amp; Insights</a></li>
             <li><a href="contact.html">Contact Us</a></li>
           </ul>
@@ -365,9 +375,9 @@
       <div class="footer-bottom">
         <p>&copy; Gohar Jahan's Event Management. All Rights Reserved. | Designed &amp; Developed by <span class="developer-name">Salman Khan</span></p>
         <div class="footer-bottom-links">
-          <a href="contact.html">Privacy Policy</a>
-          <a href="contact.html">Terms &amp; Conditions</a>
-          <a href="contact.html">Sitemap</a>
+          <a title="Request Privacy Policy by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Privacy%20Policy">Privacy Policy</a>
+          <a title="Request Terms &amp; Conditions by email" href="mailto:goharjahanseventmanagement@gmail.com?subject=Request%20Terms%20%26%20Conditions">Terms &amp; Conditions</a>
+          <button type="button" class="sitemap-toggle" aria-expanded="false" aria-controls="sitemap" hidden>Sitemap</button>
         </div>
       </div>
     </div>
@@ -381,14 +391,14 @@
   <!-- ========================================================================
        JAVASCRIPT BUNDLE
        ======================================================================== -->
-  <script src="../js/navigation.js"></script>
-  <script src="../js/slider.js"></script>
-  <script src="../js/faq.js"></script>
-  <script src="../js/gallery.js"></script>
-  <script src="../js/animations.js"></script>
-  <script src="../js/form.js"></script>
+  <script src="../js/navigation.js?v=ivory-1"></script>
+  <script src="../js/slider.js?v=ivory-1"></script>
+  <script src="../js/faq.js?v=ivory-1"></script>
+  <script src="../js/gallery.js?v=ivory-1"></script>
+  <script src="../js/animations.js?v=ivory-1"></script>
+  <script src="../js/form.js?v=ivory-1"></script>
   <script src="../js/main.js?v=774-2"></script>
-  <script src="../js/redesign.js"></script>
+  <script src="../js/redesign.js?v=ivory-1"></script>
 </body>
 </html>
 

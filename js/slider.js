@@ -65,12 +65,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentIndex > maxIdx) currentIndex = maxIdx;
     if (currentIndex < 0) currentIndex = 0;
 
-    const gap = 24; // Defined in CSS gap
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
     const cardWidth = cards[0].getBoundingClientRect().width;
     const offset = currentIndex * (cardWidth + gap);
 
     track.style.transition = smooth && !motion.matches ? 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
     track.style.transform = `translateX(-${offset}px)`;
+    cards.forEach((card, i) => {
+      card.inert = i < currentIndex || i >= currentIndex + cardsPerView;
+    });
     updateDots();
   };
 
@@ -173,8 +176,8 @@ document.addEventListener('DOMContentLoaded', () => {
     resizeTimeout = setTimeout(() => {
       const prevPerView = cardsPerView;
       updateCardsPerView();
-      if (prevPerView !== cardsPerView) renderDots();
       updateSliderPosition(false);
+      if (prevPerView !== cardsPerView) renderDots();
       startAutoPlay();
     }, 150);
   });

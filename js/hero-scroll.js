@@ -87,6 +87,8 @@
         release();
         active = false;
         track.classList.remove('is-scrubbing');
+        copy.classList.remove('is-opening');
+        copy.classList.add('is-visible');
         copy.inert = false;
         poster.src = finalURL;
         canvas.hidden = true;
@@ -143,13 +145,14 @@
   }
 
   function reveal(visible) {
+    if (visible) copy.classList.toggle('is-opening', drawn === 0);
     if (copy.classList.contains('is-visible') === visible) return;
     copy.inert = !visible;
     copy.classList.toggle('is-visible', visible);
     exitAnimation = null;
     if (visible) return;
 
-    // Keep decoding during the short exit, but leave the last frame painted.
+    // Keep decoding during the short exit, keeping the current endpoint painted.
     // Re-entering the hold cancels this wait without replaying old positions.
     // A partially completed entrance can shorten the opacity transition.
     // Visibility changes at the very end, even after a rapid reversal.
@@ -170,6 +173,14 @@
     const index = Math.round(last * Math.max(0, Math.min(1, (y - top) / distance)));
     if (y >= bottom) {
       if (frames || video) release();
+      // A hash link or scrollbar jump can bypass the timeline entirely.
+      // Prepare just the closing still for a return from below the hero.
+      if (drawn !== last) {
+        reveal(false);
+        if (finalReady) draw(last, ending);
+        else if (!navigator.connection?.saveData) prepareEnding();
+      }
+      if (drawn === last) reveal(true);
       return;
     }
     // Reserve the exact closing still on the first sustained desktop scroll.
@@ -182,9 +193,10 @@
     if (index === last && drawn < last && !frames) prepareEnding();
     if (index !== previousIndex) direction = Math.sign(index - previousIndex);
     previousIndex = index;
-    if (index < last) reveal(false);
+    // Keep the still in place until the entire invitation has faded.
+    if (index !== drawn || (index > 0 && index < last)) reveal(false);
     if (index !== drawn || (index !== last && index !== requested)) show(index);
-    if (index === last && drawn === last) reveal(true);
+    if (index === drawn && (index === 0 || index === last)) reveal(true);
   }
 
   function measure() {
@@ -217,8 +229,10 @@
     release();
     active = !!ctx && !motion.matches;
     exitAnimation = null;
-    copy.classList.remove('is-visible');
-    copy.inert = active;
+    const openingVisible = active && window.scrollY === 0;
+    copy.classList.toggle('is-opening', openingVisible);
+    copy.classList.toggle('is-visible', !active || openingVisible);
+    copy.inert = active && !openingVisible;
     track.classList.toggle('is-scrubbing', active);
     const src = active ? opening : finalURL;
     if (poster.getAttribute('src') !== src && poster.src !== src) poster.src = src;
