@@ -424,12 +424,12 @@ html[data-theme="dark"] .form-alert.error { color:#ffd6cd; background:#462b28; }
 
 /* Footer */
 .site-footer { padding-top:clamp(54px,5vw,86px); border:0; background:#292722; }
-.footer-top-bar { grid-template-columns:1.1fr 1.25fr .8fr; padding:0 0 38px; margin-bottom:44px; border-bottom:1px solid var(--border-subtle); gap:var(--gap); }
-.footer-bar-item { min-width:0; gap:16px; }
+.footer-top-bar,.footer-grid { grid-template-columns:1.5fr 1fr 1.15fr 1.1fr; gap:clamp(24px,4vw,65px); }
+.footer-top-bar { padding:0 0 38px; margin-bottom:44px; border-bottom:1px solid var(--border-subtle); }
+.footer-bar-item { grid-column:span 2; min-width:0; gap:16px; }
 .footer-bar-icon { width:26px; height:26px; border:0; padding:0; color:var(--accent); background:none; }
 .footer-bar-info { min-width:0; overflow-wrap:anywhere; }
 .footer-bar-info p,.footer-bar-info a { font-size:.82rem; }
-.footer-grid { grid-template-columns:1.5fr 1fr 1.15fr 1.1fr; gap:clamp(24px,4vw,65px); }
 .footer-logo-img { filter:none; width:76px; height:76px; margin:0 0 16px; border-radius:50%; }
 .footer-about p,.footer-links a,.footer-col p { font-size:.85rem; }
 .footer-col h4 { font-size:1.58rem; color:var(--text-primary); padding-bottom:0; font-weight:500; }
@@ -438,6 +438,17 @@ html[data-theme="dark"] .form-alert.error { color:#ffd6cd; background:#462b28; }
 .footer-bottom,.footer-bottom p { font-size:.75rem; }
 .footer-socials .social-icon-btn { color:var(--text-primary); background:none; border-color:var(--border-subtle); }
 .footer-socials .social-icon-btn:hover { color:var(--accent); }
+.footer-profiles { gap:10px; }
+.footer-profiles .social-icon-btn {
+  flex:0 0 44px; height:44px;
+  transition:color .25s ease,background-color .25s ease,border-color .25s ease,transform .25s var(--ease);
+}
+.footer-profiles .social-icon-btn svg { width:20px; height:20px; }
+.footer-profiles .social-icon-btn:is(:hover,:focus-visible) {
+  color:var(--accent); border-color:var(--accent); background:rgb(225 195 141 / 12%);
+  transform:translateY(-2px);
+}
+.footer-profiles .social-icon-btn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .footer-bottom-links { flex-wrap:wrap; }
 .sitemap-toggle { font:inherit; color:inherit; cursor:pointer; background:none; border:0; }
 .sitemap-toggle:hover,.sitemap-toggle[aria-expanded=true],#sitemap a:hover { color:var(--accent); }
@@ -466,7 +477,6 @@ html[data-theme="dark"] .form-alert.error { color:#ffd6cd; background:#462b28; }
   .highlight-card,.highlight-card:hover { min-height:385px; }
   .highlight-card-title { font-size:2rem; }
   .highlight-card-content { padding:30px; }
-  .footer-top-bar { grid-template-columns:1fr 1.2fr .75fr; }
 }
 @media (max-width:1024px) {
   :root { --header-h:76px; --edge:clamp(25px,5vw,50px); --spread:40px; }
@@ -484,8 +494,8 @@ html[data-theme="dark"] .form-alert.error { color:#ffd6cd; background:#462b28; }
   .testimonial-card,.testimonial-card:hover { flex-basis:calc((100% - var(--gap)) / 2); }
   .inquiry-wrapper .grid-2,.contact-page-section .grid-2 { grid-template-columns:1fr; }
   .inquiry-info .section-title { max-width:20ch; }
-  .footer-grid { grid-template-columns:1.4fr 1fr; gap:32px 48px; }
-  .footer-top-bar { grid-template-columns:1fr 1fr; }
+  .footer-top-bar,.footer-grid { grid-template-columns:1.4fr 1fr; gap:32px 48px; }
+  .footer-bar-item { grid-column:auto; }
   .stats-grid { gap:12px; }
   .stat-label { font-size:.58rem; }
   .team-section .grid-2 { grid-template-columns:1fr .85fr; }
@@ -541,7 +551,7 @@ html[data-theme="dark"] .form-alert.error { color:#ffd6cd; background:#462b28; }
   .testimonial-card,.testimonial-card:hover { flex-basis:100%; min-width:0; }
   .slider-controls { margin-top:21px; gap:16px; }
   .slider-dot,.slider-dot.active { width:21px; }
-  .footer-top-bar { grid-template-columns:1fr; }
+  .footer-top-bar { grid-template-columns:1fr; gap:22px; }
   .footer-grid { gap:32px 20px; grid-template-columns:1fr 1.1fr; margin-bottom:38px; }
   .footer-col:first-child,.footer-col:last-child { grid-column:1/-1; }
   .footer-bottom { padding-bottom:30px; }
@@ -604,4 +614,5 @@ html[data-theme="dark"] .form-alert.error { color:#ffd6cd; background:#462b28; }
 @media (prefers-reduced-motion:reduce) {
   .scroll-progress { display:none; }
   .hero-content { transform:none; }
+  .footer-profiles .social-icon-btn:is(:hover,:focus-visible) { transform:none; transition:none; }
 }
